@@ -45,3 +45,18 @@ node tests/run.mjs              # 로직 자체 검사 (10개)
 - 비교는 음 높이·시점 비교이며 생성형 AI 수업이 아님
 - 블루투스 페어링은 기기 설정에서, 출력 선택은 `selectAudioOutput` 지원 브라우저(Chrome 계열)만
 - 업로드 녹음은 녹음 시작 = MIDI 0초로 가정
+
+## MP3 → 악보 (tools/transcribe.py)
+
+피아노 녹음을 MIDI + MusicXML + 악보 HTML로 바꿉니다. Basic Pitch(ONNX)로 음을 뽑고, 비트 추적으로 루바토를 박자 격자에 맞춘 뒤 music21·Verovio로 그립니다.
+
+```bash
+pip install basic-pitch --no-deps
+pip install onnxruntime pretty_midi resampy mir_eval librosa music21 verovio
+python music-teacher/tools/transcribe.py song.mp3 out --time 12/8 --title "Nocturne Op.9 No.2"
+# out/transcribed.mid  → 뮤직티처 "MIDI 연결"에 넣으면 건반·악보·비교 기능에 바로 사용
+# out/score.musicxml   → MuseScore에서 편집·인쇄
+# out/score.html       → 바로 보는 악보
+```
+
+결과는 초안입니다. 오른손/왼손은 가온 C에서 나누고, 조성은 자동 추정입니다.
