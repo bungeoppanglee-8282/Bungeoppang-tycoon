@@ -6,7 +6,7 @@
 <title>뮤직티처</title>
 <meta name="description" content="유튜브·내 파일을 보며 건반·악보·기타·플루트로 연습하고 녹음을 비교하는 연습 앱">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Righteous&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,7 +31,7 @@
 
 <main class="bento">
   <!-- 1. Player: most important -->
-  <section class="tile t-player" aria-labelledby="hPlayer">
+  <section class="tile t-player" data-fig="MT_01 / PLAYER" aria-labelledby="hPlayer">
     <h2 id="hPlayer" class="sr" data-i18n="player">플레이어</h2>
     <div class="screen">
       <div id="yt"></div>
@@ -49,7 +49,7 @@
   </section>
 
   <!-- 2. Score -->
-  <section class="tile t-staff" aria-labelledby="hStaff">
+  <section class="tile t-staff" data-fig="MT_02 / SCORE" aria-labelledby="hStaff">
     <div class="tile-head">
       <h2 id="hStaff" data-i18n="staff">악보</h2>
       <button id="selectMode" class="btn sm" aria-pressed="false" data-i18n="selectSection">구간 선택</button>
@@ -59,13 +59,13 @@
   </section>
 
   <!-- 3. Keyboard -->
-  <section class="tile t-keys" aria-labelledby="hKeys">
+  <section class="tile t-keys" data-fig="MT_03 / KEYBOARD · A0–C8" aria-labelledby="hKeys">
     <div class="tile-head"><h2 id="hKeys" data-i18n="keys">건반</h2><span id="nowNotes" class="mono" aria-live="off">—</span></div>
     <div class="keys-scroll"><div id="keys" class="keys"></div></div>
   </section>
 
   <!-- 4. Teacher -->
-  <section class="tile t-teacher" aria-labelledby="hTeacher">
+  <section class="tile t-teacher" data-fig="MT_04 / TEACHER" aria-labelledby="hTeacher">
     <div class="tile-head"><h2 id="hTeacher" data-i18n="teacher">티처 비교</h2><span id="score" class="score">—</span></div>
     <div class="row">
       <button id="recBtn" class="btn primary" data-i18n="recStart">녹음 시작</button>
@@ -82,7 +82,7 @@
   </section>
 
   <!-- 5. Practice controls -->
-  <section class="tile t-ctrl" aria-labelledby="hCtrl">
+  <section class="tile t-ctrl" data-fig="MT_05 / PRACTICE" aria-labelledby="hCtrl">
     <h2 id="hCtrl" data-i18n="practice">연습 설정</h2>
     <div class="field">
       <label for="speed"><span data-i18n="speed">속도</span> <output id="speedOut">1.0×</output></label>
@@ -111,7 +111,7 @@
   </section>
 
   <!-- 6. Instruments -->
-  <section class="tile t-inst" aria-labelledby="hInst">
+  <section class="tile t-inst" data-fig="MT_06 / INSTRUMENT" aria-labelledby="hInst">
     <h2 id="hInst" class="sr" data-i18n="instrument">악기</h2>
     <div class="tabs" role="tablist">
       <button role="tab" class="tab" aria-selected="true" data-inst="piano" data-i18n="piano">피아노</button>
@@ -134,7 +134,7 @@
   </section>
 
   <!-- 7. Metronome -->
-  <section class="tile t-metro" aria-labelledby="hMetro">
+  <section class="tile t-metro" data-fig="MT_07 / METRONOME" aria-labelledby="hMetro">
     <div class="tile-head"><h2 id="hMetro" data-i18n="metronome">메트로놈</h2><output id="bpmOut" class="big-num">90</output></div>
     <label for="bpm" class="sr">BPM</label>
     <input id="bpm" type="range" min="30" max="240" value="90">
@@ -147,7 +147,7 @@
   </section>
 
   <!-- 8. Mix -->
-  <section class="tile t-mix" aria-labelledby="hMix">
+  <section class="tile t-mix" data-fig="MT_08 / MIX" aria-labelledby="hMix">
     <h2 id="hMix" data-i18n="mix">녹음 합쳐 듣기</h2>
     <div class="row">
       <label class="btn sm"><input id="mixFiles" type="file" accept="audio/*" multiple hidden><span data-i18n="addFiles">파일 추가</span></label>
@@ -163,7 +163,7 @@
   </section>
 
   <!-- 9. Voice + speaker -->
-  <section class="tile t-voice" aria-labelledby="hVoice">
+  <section class="tile t-voice" data-fig="MT_09 / VOICE · OUTPUT" aria-labelledby="hVoice">
     <div class="tile-head"><h2 id="hVoice" data-i18n="voice">음성 명령</h2>
       <button id="voiceBtn" class="btn sm" aria-pressed="false" data-i18n="voiceOn">켜기</button></div>
     <p id="heard" class="mono heard" aria-live="polite">—</p>
