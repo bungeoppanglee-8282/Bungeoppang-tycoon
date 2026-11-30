@@ -5,7 +5,8 @@ export const ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb'
 export const TYPES = {
   '': { iv: [0, 4, 7] }, m: { iv: [0, 3, 7] }, dim: { iv: [0, 3, 6] }, aug: { iv: [0, 4, 8] },
   sus4: { iv: [0, 5, 7] }, sus2: { iv: [0, 2, 7] },
-  6: { iv: [0, 4, 7, 9], opt: [7] }, m6: { iv: [0, 3, 7, 9], opt: [7] },
+  // 6 chords need their 5th (C-E-A alone is Am/C) and lose ties to the m7 with the same notes (C-D-F-A over C = Dm7/C, not F6/C)
+  6: { iv: [0, 4, 7, 9], bias: -1.5 }, m6: { iv: [0, 3, 7, 9], bias: -1.5 },
   7: { iv: [0, 4, 7, 10], opt: [7] }, maj7: { iv: [0, 4, 7, 11], opt: [7] }, m7: { iv: [0, 3, 7, 10], opt: [7] },
   '7sus4': { iv: [0, 5, 7, 10], opt: [7] }, add9: { iv: [0, 4, 7, 14], opt: [7] },
   9: { iv: [0, 4, 7, 10, 14], opt: [7] }, m9: { iv: [0, 3, 7, 10, 14], opt: [7] }, maj9: { iv: [0, 4, 7, 11, 14], opt: [7] },
@@ -80,7 +81,7 @@ export function nameChord(notes) {
   if (pcs.length < 3) return null;
   const bass = Math.min(...notes) % 12;
   let best = null, bestScore = 3; // below this the window is mostly melody, not a chord
-  for (const root of pcs) for (const [type, { iv, opt = [] }] of Object.entries(TYPES)) {
+  for (const root of pcs) for (const [type, { iv, opt = [], bias = 0 }] of Object.entries(TYPES)) {
     const all = iv.map(i => (root + i) % 12), req = iv.filter(i => !opt.includes(i)).map(i => (root + i) % 12);
     if (!req.every(x => pcs.includes(x))) continue;
     const optHit = opt.map(i => (root + i) % 12).filter(x => pcs.includes(x)).length;
@@ -89,7 +90,7 @@ export function nameChord(notes) {
       const rest = outside ? pcs.filter(x => x !== bass) : pcs;
       const extra = rest.filter(x => !all.includes(x)).length;
       // root in the bass +1; an inversion (C/E) -1; a foreign bass (C/B) -2: the simplest reading wins ties
-      const score = req.length * 2 + optHit - extra * 3 + (root === bass ? 1 : outside ? -2 : -1);
+      const score = req.length * 2 + optHit - extra * 3 + (root === bass ? 1 : outside ? -2 : -1) + bias;
       if (score > bestScore) { bestScore = score; best = ROOTS[root] + type + (root === bass ? '' : '/' + ROOTS[bass]); }
     }
   }

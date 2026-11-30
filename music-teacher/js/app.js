@@ -317,17 +317,19 @@ function buildScore() { // full redraw: new song, MIDI, sync or loop change; hea
     });
   }
   notes.forEach(drawNote);
+  // built-in pieces carry their written chords; MIDI and heard notes are read in 1.5 s slices
+  const spans = notes.spans || Array.from({ length: scoreGroups.length * 4 }, (_, w) => ({ a: w * SYS_SEC / 4, b: (w + 1) * SYS_SEC / 4 }));
   let prev = null;
-  for (let w = 0; w < scoreGroups.length * 4; w++) {
-    const a = w * SYS_SEC / 4, name = windowChord(notes, a, a + SYS_SEC / 4);
-    if (!name || name === prev) continue;
+  for (const sp of spans) {
+    const name = sp.name ?? windowChord(notes, sp.a, sp.b);
+    if (!name || name === '-' || name === prev) continue;
     prev = name;
     const chip = el('g', { class: 'chord-chip', role: 'button', tabindex: 0, 'aria-label': t('chordOpen', { c: name }) });
-    const x = X0 + (w % 4) / 4 * XW + 4, wdt = name.length * 11 + 16;
+    const { sys, frac } = scoreLayout(sp.a, SYS_SEC), x = X0 + frac * XW + 4, wdt = name.length * 11 + 16;
     chip.append(el('rect', { x, y: 24, width: wdt, height: 26, rx: 6 }), el('text', { x: x + 8, y: 43 }, name));
     chip.onclick = () => openChordSheet(name, chip);
     chip.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChordSheet(name, chip); } };
-    scoreGroups[Math.floor(w / 4)].append(chip);
+    scoreGroups[sys].append(chip);
   }
   scoreHead = el('line', { class: 'now', y1: 40, y2: 200 });
 }

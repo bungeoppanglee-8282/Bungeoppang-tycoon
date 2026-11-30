@@ -132,7 +132,8 @@ ok('naming: tensions, inversions and slash basses', () => {
   assert.equal(nameChord([48, 62, 64, 67]), 'Cadd9');
   assert.equal(nameChord([48, 64, 70, 74]), 'C9');
   assert.equal(nameChord([45, 60, 64, 67, 71]), 'Am9');
-  assert.equal(nameChord([48, 64, 69]), 'C6');
+  assert.equal(nameChord([48, 64, 67, 69]), 'C6');
+  assert.equal(nameChord([48, 64, 69]), 'Am/C');
   assert.equal(nameChord([45, 60, 64, 67]), 'Am7');
   assert.equal(nameChord([43, 60, 62, 65]), 'G7sus4');
   assert.equal(nameChord([43, 60, 62, 65, 69]), 'G11');
@@ -148,11 +149,10 @@ ok('built-in songs: sorted notes, melody and left hand line up, chords read back
     assert.ok(Math.abs(melodyEnd - lhEnd) < beat, s.id + ' melody and chords end together');
     for (const k of ['ko', 'en', 'zh', 'ja']) assert.ok(s.title[k] && s.by[k], s.id + ' ' + k);
   }
-  // every 2-beat window reads back the written left-hand chord, not melody-coloured tensions
+  // every written chord span reads back as that chord, not a melody-coloured tension
   for (const s of SONGS) {
-    const notes = s.notes(), w = 2 * 60 / s.bpm, names = [];
-    for (let a = 0; a < notes.at(-1).end - 0.1; a += w) names.push(windowChord(notes, a, a + w));
-    assert.ok(names.every(n => ['C', 'F', 'G'].includes(n)), s.id + ': ' + names.join(' '));
+    const notes = s.notes(), wrong = notes.spans.filter(sp => sp.name !== '-' && windowChord(notes, sp.a, sp.b) !== sp.name);
+    assert.deepEqual(wrong.map(sp => `${sp.name}@${sp.a.toFixed(1)}s read ${windowChord(notes, sp.a, sp.b)}`), [], s.id);
   }
   // broken-chord (arpeggio) accompaniment: nothing is held, so every note counts
   const arp = [48, 55, 52, 55].map((m, k) => ({ midi: m, time: k * 0.25, end: k * 0.25 + 0.24 }));
