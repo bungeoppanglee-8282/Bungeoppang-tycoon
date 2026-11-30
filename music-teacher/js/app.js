@@ -3,7 +3,7 @@ import { notesFromMags, dbToMags, analysePcm } from './pitch.js';
 import { compare } from './compare.js';
 import { parseCommand } from './commands.js';
 import { encodeWav } from './wav.js';
-import { CHORDS, ROOTS, nameChord, chordShape, chordNotes, chordTones, FLUTE, FLUTE_RANGE } from './instruments.js';
+import { CHORDS, ROOTS, nameChord, chordShape, chordNotes, chordTones, chordIntervals, parseChord, FLUTE, FLUTE_RANGE } from './instruments.js';
 import { LANGS, setLang, lang, t } from './i18n.js';
 import { parseYouTubeId, fmtTime, staffPos, nearest, scoreLayout } from './util.js';
 
@@ -440,26 +440,29 @@ drawFlute(67);
 // ---------- chord bottom sheet: guitar fingering + piano voicing ----------
 const sheet = $('chordSheet');
 let sheetChord = null, sheetFrom = null;
-function drawMiniKeys(svg, name) { // C4..B5, chord stacked upward from its root in octave 4
+function drawMiniKeys(svg, name) { // C3..B5: slash bass in octave 3, chord stacked from its root in octave 4 (9ths, 11ths above)
   svg.replaceChildren();
-  const tones = chordTones(name), root = tones[0];
-  const on = new Set(tones.map(p => 60 + root + (p - root + 12) % 12));
+  const c = parseChord(name);
+  if (!c) return;
+  const on = new Set(chordIntervals(name).map(i => { const m = 60 + c.root + i; return m > 95 ? m - 12 : m; }));
+  if (c.bass >= 0) on.add(48 + c.bass);
   const white = [0, 2, 4, 5, 7, 9, 11], W = 20;
-  for (let k = 0; k < 14; k++) {
-    const m = 60 + Math.floor(k / 7) * 12 + white[k % 7];
+  for (let k = 0; k < 21; k++) {
+    const m = 48 + Math.floor(k / 7) * 12 + white[k % 7];
     svg.append(el('rect', { x: k * W, y: 0, width: W, height: 86, rx: 2, class: 'pk-w' + (on.has(m) ? ' pk-on' : '') }));
-    if (m % 12 === root && on.has(m)) svg.append(el('text', { x: k * W + 6, y: 80, class: 'pk-label' }, ROOTS[root]));
+    if (on.has(m) && (m % 12 === c.root || m === 48 + c.bass)) svg.append(el('text', { x: k * W + 5, y: 80, class: 'pk-label' }, ROOTS[m % 12]));
   }
-  for (let k = 0; k < 14; k++) {
+  for (let k = 0; k < 21; k++) {
     if ([2, 6].includes(k % 7)) continue; // no black key after E and B
-    const m = 60 + Math.floor(k / 7) * 12 + white[k % 7] + 1;
+    const m = 48 + Math.floor(k / 7) * 12 + white[k % 7] + 1;
     svg.append(el('rect', { x: k * W + 14, y: 0, width: 12, height: 52, rx: 2, class: 'pk-b' + (on.has(m) ? ' pk-on' : '') }));
   }
 }
 function openChordSheet(name, from) {
   sheetChord = name; sheetFrom = from;
   $('sheetTitle').textContent = name;
-  $('sheetTones').textContent = chordTones(name).map(p => ROOTS[p]).join(' · ');
+  const slash = parseChord(name)?.bass ?? -1;
+  $('sheetTones').textContent = chordTones(name).map(p => ROOTS[p]).join(' · ') + (slash >= 0 ? `  /  bass ${ROOTS[slash]}` : '');
   drawFret($('sheetFret'), name); drawMiniKeys($('sheetKeys'), name);
   $('sheetFret').setAttribute('aria-label', `${name} · ${t('guitarFingering')}`);
   $('sheetKeys').setAttribute('aria-label', `${name} · ${t('pianoVoicing')}`);

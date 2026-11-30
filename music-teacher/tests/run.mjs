@@ -104,11 +104,38 @@ ok('every root x chord type has a guitar shape that plays exactly its chord tone
     assert.ok(shape && shape.length === 6, name);
     const played = pitchClasses(chordNotes(name)), tones = chordTones(name), root = tones[0];
     assert.ok(played.every(p => tones.includes(p)), name + ' plays a wrong note');
-    // 7th chords may leave out the 5th (standard voicings like C7 x32310); every other tone must sound
-    const required = tones.length === 4 ? tones.filter(p => p !== (root + 7) % 12) : tones;
-    assert.ok(required.every(p => played.includes(p)), name + ' misses a chord tone');
+    // optional tones (the 5th, and the 3rd/9th of 11 chords) may be left out, as real voicings do
+    const opt = (TYPES[type].opt || []).map(i => (root + i) % 12);
+    assert.ok(tones.filter(p => !opt.includes(p)).every(p => played.includes(p)), name + ' misses a chord tone');
     assert.ok(Math.max(...shape) <= 15, name + ' too high');
   }
+});
+
+ok('slash chords: bass note is the lowest string, rest stays in the chord', () => {
+  for (const r of ROOTS) for (const type of ['', 'm', '7']) {
+    const tones = chordTones(r + type);
+    for (const bass of [tones[1], tones[2]]) {
+      const name = `${r}${type}/${ROOTS[bass]}`, notes = chordNotes(name);
+      assert.equal(Math.min(...notes) % 12, bass, name + ' bass');
+      assert.ok(pitchClasses(notes).every(p => tones.includes(p)), name + ' wrong note');
+    }
+  }
+  assert.deepEqual(chordShape('C/E'), [0, 3, 2, 0, 1, 0]);
+  assert.deepEqual(chordShape('G/B'), [-1, 2, 0, 0, 0, 3]);
+  assert.deepEqual(chordShape('D/F#'), [2, -1, 0, 2, 3, 2]);
+});
+
+ok('naming: tensions, inversions and slash basses', () => {
+  assert.equal(nameChord([52, 60, 67, 72]), 'C/E');
+  assert.equal(nameChord([47, 55, 62, 67]), 'G/B');
+  assert.equal(nameChord([48, 62, 64, 67]), 'Cadd9');
+  assert.equal(nameChord([48, 64, 70, 74]), 'C9');
+  assert.equal(nameChord([45, 60, 64, 67, 71]), 'Am9');
+  assert.equal(nameChord([48, 64, 69]), 'C6');
+  assert.equal(nameChord([45, 60, 64, 67]), 'Am7');
+  assert.equal(nameChord([43, 60, 62, 65]), 'G7sus4');
+  assert.equal(nameChord([43, 60, 62, 65, 69]), 'G11');
+  assert.equal(nameChord([47, 60, 64, 67]), 'Cmaj7/B');
 });
 
 ok('score layout: systems of 6 s', () => {
