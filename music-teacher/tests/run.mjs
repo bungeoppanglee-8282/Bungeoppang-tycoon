@@ -7,7 +7,7 @@ import { parseCommand } from '../js/commands.js';
 import { encodeWav } from '../js/wav.js';
 import { STRINGS } from '../js/i18n.js';
 import { FLUTE, FLUTE_RANGE, matchChord, chordNotes } from '../js/instruments.js';
-import { parseYouTubeId, staffPos } from '../js/util.js';
+import { parseYouTubeId, staffPos, scoreLayout } from '../js/util.js';
 
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok -', name); };
 
@@ -93,6 +93,12 @@ ok('guitar: chord match + staff geometry', () => {
   assert.equal(matchChord([60]), null);
   assert.equal(staffPos(64).y, 100); assert.equal(staffPos(77).y, 60); assert.deepEqual(staffPos(60).ledgers, [110]);
   assert.equal(staffPos(43).y, 180); assert.equal(staffPos(61).sharp, true);
+});
+
+ok('score layout: systems of 6 s', () => {
+  assert.deepEqual(scoreLayout(0, 6), { sys: 0, frac: 0 });
+  assert.deepEqual(scoreLayout(9, 6), { sys: 1, frac: 0.5 });
+  assert.deepEqual(scoreLayout(-1, 6), { sys: 0, frac: 0 });
 });
 
 console.log(`${n} checks passed`);

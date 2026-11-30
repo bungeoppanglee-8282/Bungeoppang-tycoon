@@ -12,6 +12,7 @@
   font-family: var(--sans); color: var(--fg); background: var(--bg);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; } /* .btn/.empty set display, which would otherwise beat the hidden attribute */
 body { margin: 0; background: var(--bg); font-size: 16px; line-height: 1.5; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 h1, h2 { margin: 0; font-weight: 400; letter-spacing: -0.02em; }
@@ -51,8 +52,7 @@ select.btn { padding-right: 8px; background: var(--bg); }
 .tile[data-fig]::before { content: attr(data-fig); position: absolute; top: 12px; left: 14px; font: 10px/1.4 var(--mono); letter-spacing: .08em; color: var(--label); text-transform: uppercase; }
 .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 /* Desktop spans; --cs/--rs are set by the resize handle (js) and saved per viewer */
-.t-player  { grid-column: span var(--cs, 5);  grid-row: span var(--rs, 2); }
-.t-staff   { grid-column: span var(--cs, 7);  grid-row: span var(--rs, 2); }
+.t-staff   { grid-column: span var(--cs, 12); grid-row: span var(--rs, 3); }
 .t-keys    { grid-column: span var(--cs, 12); grid-row: span var(--rs, 1); }
 .t-teacher { grid-column: span var(--cs, 4);  grid-row: span var(--rs, 2); }
 .t-ctrl    { grid-column: span var(--cs, 4);  grid-row: span var(--rs, 2); }
@@ -67,7 +67,7 @@ select.btn { padding-right: 8px; background: var(--bg); }
 .tile.resizing { outline: 1px solid var(--accent); outline-offset: -1px; z-index: 2; }
 @media (max-width: 1100px) {
   .bento { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .t-player, .t-staff, .t-keys { grid-column: span 6; grid-row: auto; }
+  .t-staff, .t-keys { grid-column: span 6; grid-row: auto; }
   .t-teacher, .t-ctrl, .t-inst, .t-mix, .t-voice, .t-metro { grid-column: span 3; grid-row: auto; }
   .resize { display: none; }
 }
@@ -87,7 +87,12 @@ select.btn { padding-right: 8px; background: var(--bg); }
 .clock { font: 600 14px var(--mono); font-variant-numeric: tabular-nums; margin-right: auto; }
 
 /* Staff */
-.staff { width: 100%; height: auto; flex: 1; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.score-scroll { flex: 1; min-height: 280px; max-height: 64vh; overflow-y: auto; border: 1px solid var(--line); background: var(--bg); scroll-behavior: smooth; }
+.staff { display: block; width: 100%; height: auto; color: var(--fg); }
+.staff .sys-label { fill: var(--label); stroke: none; font: 11px var(--mono); }
+.staff .bar { stroke: var(--line-hi); stroke-width: 1; }
+.staff .n.past { fill: var(--label); opacity: .55; }
+.staff .stem.past { stroke: var(--label); opacity: .55; }
 .staff line { stroke: #4A4D55; stroke-width: 1; }
 .staff .now { stroke: var(--accent); stroke-width: 1.5; }
 .staff .n { fill: var(--fg); stroke: none; cursor: pointer; }
@@ -155,3 +160,18 @@ audio { width: 100%; }
 .toast.show { opacity: 1; }
 .foot { width: min(100% - 48px, 1440px); margin: 0 auto; padding: 20px 0 32px; color: var(--label); font: 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .05em; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Floating player window: separate layer above the grid, drag the bar, resize from the corner */
+.float-win { position: fixed; z-index: 8; left: var(--wx, calc(100vw - 448px)); top: var(--wy, 96px); width: 420px; height: 330px; min-width: 280px; min-height: 230px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; background: var(--surface); border: 1px solid var(--line-hi); border-radius: 14px; box-shadow: 0 24px 60px -20px #000, 0 0 0 1px #000; resize: both; overflow: hidden; }
+.win-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -12px; padding: 4px 6px 4px 14px; border-bottom: 1px solid var(--line); cursor: grab; touch-action: none; user-select: none; }
+.float-win.dragging .win-bar { cursor: grabbing; }
+.float-win.dragging iframe, .float-win.dragging video { pointer-events: none; }
+.win-label { font: 10px/1.4 var(--mono); letter-spacing: .08em; color: var(--label); }
+.float-win .screen { min-height: 120px; aspect-ratio: auto; }
+.float-win .transport { padding-bottom: 6px; }
+@media (max-width: 767px) {
+  /* saved desktop size/position is inline, so the phone layout must override it */
+  .float-win { position: sticky; top: 0; left: auto !important; width: auto !important; height: auto !important; margin: 8px 12px 0; resize: none; }
+  .float-win .screen { aspect-ratio: 16 / 9; }
+  .win-bar { cursor: default; }
+}

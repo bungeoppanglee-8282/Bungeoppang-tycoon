@@ -5,7 +5,7 @@ import { parseCommand } from './commands.js';
 import { encodeWav } from './wav.js';
 import { CHORDS, TUNING, matchChord, FLUTE, FLUTE_RANGE } from './instruments.js';
 import { LANGS, setLang, lang, t } from './i18n.js';
-import { parseYouTubeId, fmtTime, staffPos, nearest } from './util.js';
+import { parseYouTubeId, fmtTime, staffPos, nearest, scoreLayout } from './util.js';
 
 const $ = id => document.getElementById(id);
 const TICK = 140; // ms between analysis/render frames
@@ -93,6 +93,7 @@ let yt = null;
 async function openYouTube(id, startAt = 0) {
   await loadYTApi();
   $('video').pause(); $('video').hidden = true; $('empty').hidden = true;
+  showPlayer();
   st.source = { type: 'yt', id };
   const ready = new Promise(res => {
     if (yt) { yt.loadVideoById({ videoId: id, startSeconds: startAt }); res(); return; }
@@ -120,6 +121,7 @@ function openFile(blob, name, startAt = 0) {
   const v = $('video');
   if (yt) { yt.pauseVideo(); $('yt').hidden = true; }
   v.src = URL.createObjectURL(blob); v.hidden = false; $('empty').hidden = true;
+  showPlayer();
   if (!mediaNode) { mediaNode = ac.createMediaElementSource(v); mediaNode.connect(ac.destination); mediaNode.connect(an); }
   st.source = { type: 'file', name };
   player = {
@@ -131,6 +133,37 @@ function openFile(blob, name, startAt = 0) {
   v.onloadedmetadata = () => { v.currentTime = startAt; player.setRate(st.speed); };
 }
 function syncPlayIcon() { $('playIcon').setAttribute('d', player?.playing() ? 'M7 4h4v16H7zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'); }
+
+// ---------- floating player window: its own layer; drag the bar, resize from the corner ----------
+const win = $('playerWin'), WIN_KEY = 'musicTeacher.win';
+const small = () => matchMedia('(max-width: 767px)').matches;
+function placeWin(x, y) { // keep at least 80px of the window on screen
+  const w = win.offsetWidth;
+  win.style.setProperty('--wx', `${Math.min(Math.max(80 - w, x), innerWidth - 80)}px`);
+  win.style.setProperty('--wy', `${Math.min(Math.max(8, y), innerHeight - 48)}px`);
+}
+function saveWin() {
+  const r = win.getBoundingClientRect();
+  try { localStorage.setItem(WIN_KEY, JSON.stringify({ x: r.left, y: r.top, w: win.style.width, h: win.style.height })); } catch {}
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(WIN_KEY) || 'null');
+  if (saved) { win.style.setProperty('--wx', `${saved.x}px`); win.style.setProperty('--wy', `${saved.y}px`); if (saved.w) win.style.width = saved.w; if (saved.h) win.style.height = saved.h; }
+} catch {}
+function showPlayer(on = true) {
+  win.hidden = !on; $('openPlayer').setAttribute('aria-pressed', on);
+  if (on && !small()) { const r = win.getBoundingClientRect(); placeWin(r.left, r.top); }
+}
+$('openPlayer').onclick = () => showPlayer(win.hidden);
+$('winClose').onclick = () => showPlayer(false);
+$('winBar').onpointerdown = e => {
+  if (small() || e.target.closest('button')) return;
+  const bar = $('winBar'), r = win.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  bar.setPointerCapture(e.pointerId); win.classList.add('dragging');
+  bar.onpointermove = ev => placeWin(ev.clientX - dx, ev.clientY - dy);
+  bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; win.classList.remove('dragging'); saveWin(); };
+};
+new ResizeObserver(() => { if (!win.hidden && !small()) saveWin(); }).observe(win);
 
 $('urlForm').onsubmit = e => {
   e.preventDefault();
@@ -182,6 +215,7 @@ function setSync(v) { st.sync = Math.round(v * 10) / 10; $('sync').value = st.sy
 $('sync').oninput = e => setSync(+e.target.value);
 
 function showLoop() {
+  dirtyScore();
   $('loopOut').textContent = st.loopA == null ? '—' : `${fmtTime(st.loopA)} → ${st.loopB == null ? '…' : fmtTime(st.loopB)}`;
   refreshLabels();
 }
@@ -230,33 +264,67 @@ function lightKeys(refNow, heard) {
   $('nowNotes').textContent = all.length ? all.map(noteName).join(' ') : '—';
 }
 
-// ---------- staff (SVG grand staff, scrolling window) ----------
+// ---------- full score: every note laid out in systems; each tick only flips note states ----------
 const SVGNS = 'http://www.w3.org/2000/svg';
-const PAST = 1.5, SPAN = 6, X0 = 70, XW = 520;
+const SYS_SEC = 6, SYS_H = 170, X0 = 64, XW = 910, SVG_W = 1000;
 const el = (tag, attrs, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; };
-const xOf = (time, now) => X0 + (time - now + PAST) / SPAN * XW;
-function renderStaff(t0) {
-  const svg = $('staff'); svg.replaceChildren();
-  for (const y of [60, 70, 80, 90, 100, 140, 150, 160, 170, 180]) svg.append(el('line', { x1: 10, x2: 590, y1: y, y2: y }));
-  svg.append(el('text', { x: 14, y: 103, class: 'clef' }, '𝄞'), el('text', { x: 14, y: 172, class: 'clef' }, '𝄢'));
-  const useRef = ref.length > 0, notes = useRef ? ref : detected, off = useRef ? st.sync : 0;
-  const now = t0 - off; // timeline of the notes
+let scoreNotes = null, scoreCount = -1, scoreOff = 0, scoreItems = [], scoreHead = null, scoreSys = -1, scoreBuiltAt = 0;
+const dirtyScore = () => { scoreCount = -1; };
+function buildScore() {
+  const useRef = ref.length > 0, notes = useRef ? ref : detected;
+  scoreNotes = notes; scoreCount = notes.length; scoreOff = useRef ? st.sync : 0; scoreBuiltAt = performance.now();
+  const end = notes.reduce((m, n) => Math.max(m, n.end), SYS_SEC);
+  const systems = Math.ceil(end / SYS_SEC), svg = $('staff');
+  svg.setAttribute('viewBox', `0 0 ${SVG_W} ${systems * SYS_H + 20}`); svg.replaceChildren();
+  const groups = [];
+  for (let k = 0; k < systems; k++) {
+    // staffPos() puts the grand staff between y 60..180; shift each system down by its row
+    const g = el('g', { transform: `translate(0 ${k * SYS_H - 30})` });
+    for (const y of [60, 70, 80, 90, 100, 140, 150, 160, 170, 180]) g.append(el('line', { x1: 10, x2: X0 + XW, y1: y, y2: y }));
+    g.append(el('line', { x1: X0 + XW, x2: X0 + XW, y1: 60, y2: 180, class: 'bar' }), el('line', { x1: 10, x2: 10, y1: 60, y2: 180, class: 'bar' }));
+    g.append(el('text', { x: 14, y: 103, class: 'clef' }, '𝄞'), el('text', { x: 14, y: 172, class: 'clef' }, '𝄢'));
+    g.append(el('text', { x: 14, y: 52, class: 'sys-label' }, fmtTime(k * SYS_SEC + scoreOff)));
+    svg.append(g); groups.push(g);
+  }
   if (st.loopA != null && st.loopB != null) {
-    const a = xOf(st.loopA - off, now), b = xOf(st.loopB - off, now);
-    svg.append(el('rect', { x: Math.max(X0, a), y: 40, width: Math.max(0, Math.min(590, b) - Math.max(X0, a)), height: 160, class: 'band' }));
+    for (let k = 0; k < systems; k++) {
+      const a = Math.max(st.loopA - scoreOff, k * SYS_SEC), b = Math.min(st.loopB - scoreOff, (k + 1) * SYS_SEC);
+      if (b > a) groups[k].prepend(el('rect', { x: X0 + (a / SYS_SEC - k) * XW, y: 40, width: (b - a) / SYS_SEC * XW, height: 160, class: 'band' }));
+    }
   }
-  for (const n of notes) {
-    if (n.time < now - PAST || n.time > now - PAST + SPAN) continue;
-    const x = xOf(n.time, now), { y, sharp, ledgers } = staffPos(n.midi);
-    const on = n.time <= now && now < n.end;
-    for (const ly of ledgers) svg.append(el('line', { x1: x - 9, x2: x + 9, y1: ly, y2: ly }));
-    if (sharp) svg.append(el('text', { x: x - 18, y: y + 5, class: 'acc' }, '♯'));
-    const head = el('ellipse', { cx: x, cy: y, rx: 6, ry: 4.5, class: 'n' + (on ? ' on' : '') + (n.time + off === st.loopA ? ' sel' : ''), tabindex: -1 });
-    head.append(el('title', {}, `${noteName(n.midi)} · ${fmtTime(n.time + off)}`));
-    head.onclick = () => noteClick(n, off);
-    svg.append(head, el('line', { x1: x + 5.5, x2: x + 5.5, y1: y, y2: y - 28, class: 'stem' + (on ? ' on' : '') }));
+  scoreItems = notes.map(n => {
+    const { sys, frac } = scoreLayout(n.time, SYS_SEC), g = groups[sys], x = X0 + frac * XW, { y, sharp, ledgers } = staffPos(n.midi);
+    for (const ly of ledgers) g.append(el('line', { x1: x - 9, x2: x + 9, y1: ly, y2: ly }));
+    if (sharp) g.append(el('text', { x: x - 18, y: y + 5, class: 'acc' }, '♯'));
+    const head = el('ellipse', { cx: x, cy: y, rx: 6, ry: 4.5, class: 'n' }), stem = el('line', { x1: x + 5.5, x2: x + 5.5, y1: y, y2: y - 28, class: 'stem' });
+    head.append(el('title', {}, `${noteName(n.midi)} · ${fmtTime(n.time + scoreOff)}`));
+    head.onclick = () => noteClick(n, scoreOff);
+    g.append(head, stem);
+    return { n, head, stem, state: null };
+  });
+  scoreHead = el('line', { class: 'now', y1: 40, y2: 200 }); groups[0].append(scoreHead); scoreSys = -1;
+}
+function updateScore(t0) {
+  const notes = ref.length ? ref : detected;
+  const changed = notes !== scoreNotes || notes.length !== scoreCount || (ref.length && scoreOff !== st.sync);
+  // detected notes grow every tick while playing: rebuild those at most once a second
+  if (changed && (ref.length || scoreCount < 0 || performance.now() - scoreBuiltAt > 1000)) buildScore();
+  const now = t0 - scoreOff;
+  for (const it of scoreItems) {
+    const state = it.n.time <= now && now < it.n.end ? 'on' : it.n.end <= now ? 'past' : '';
+    const sel = it.n.time + scoreOff === st.loopA ? ' sel' : '';
+    if (state + sel !== it.state) { it.state = state + sel; it.head.setAttribute('class', `n ${state}${sel}`); it.stem.setAttribute('class', `stem ${state}`); }
   }
-  svg.append(el('line', { x1: xOf(now, now), x2: xOf(now, now), y1: 40, y2: 200, class: 'now' }));
+  const { sys, frac } = scoreLayout(Math.max(0, now), SYS_SEC);
+  const x = X0 + frac * XW, svg = $('staff');
+  if (sys !== scoreSys && svg.children[sys]) {
+    svg.children[sys].append(scoreHead); scoreSys = sys;
+    if (player?.playing()) { // follow the playhead: keep the current system near the top of the score area
+      const box = $('scoreScroll'), scale = svg.clientWidth / SVG_W;
+      box.scrollTo({ top: Math.max(0, sys * SYS_H * scale - 12), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+  scoreHead.setAttribute('x1', x); scoreHead.setAttribute('x2', x);
 }
 function noteClick(n, off) {
   if (selectMode === 1) { setLoop(n.time + off, null); selectMode = 2; toast(t('selectB')); return; }
@@ -285,7 +353,7 @@ setInterval(() => {
   const mt = now - st.sync;
   const refNow = ref.filter(n => n.time <= mt && mt < n.end).map(n => n.midi);
   lightKeys(refNow, heard);
-  renderStaff(now);
+  updateScore(now);
   if (st.inst === 'guitar') { const c = matchChord(refNow.length ? refNow : heard); if (c) { $('chordAuto').textContent = t('chordAuto', { c }); drawChord(c); } }
   if (st.inst === 'flute') { const n = (refNow.length ? refNow : heard).find(m => FLUTE[m]); if (n) drawFlute(n); }
   if (recorder?.state === 'recording') captureMic();

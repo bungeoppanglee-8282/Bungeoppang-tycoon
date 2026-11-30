@@ -37,3 +37,9 @@ export function staffPos(midi) {
 }
 
 export const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+
+// Whole-score layout: which system (row) a time falls in, and how far across it (0..1).
+export const scoreLayout = (time, secPerSystem) => {
+  const sys = Math.max(0, Math.floor(time / secPerSystem));
+  return { sys, frac: Math.min(1, Math.max(0, time / secPerSystem - sys)) };
+};

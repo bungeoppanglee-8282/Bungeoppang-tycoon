@@ -20,6 +20,8 @@
   <div class="top-actions">
     <label class="btn"><input id="mediaFile" type="file" accept="video/*,audio/*" hidden><span data-i18n="openMedia">내 영상·오디오</span></label>
     <label class="btn"><input id="midiFile" type="file" accept=".mid,.midi,audio/midi" hidden><span data-i18n="openMidi">MIDI 연결</span></label>
+    <button id="resume" class="btn accent" hidden data-i18n="resume">지난 연습 이어하기</button>
+    <button id="openPlayer" class="btn" aria-controls="playerWin" data-i18n="player">플레이어</button>
     <label for="lang" class="sr">Language</label>
     <select id="lang" class="btn">
       <option value="ko">한국어</option><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option>
@@ -29,11 +31,13 @@
 
 <p id="toast" class="toast" role="status" aria-live="polite"></p>
 
-<main class="bento">
-  <!-- 1. Player: most important -->
-  <section class="tile t-player" data-fig="MT_01 / PLAYER" aria-labelledby="hPlayer">
+<div id="playerWin" class="float-win" role="dialog" aria-labelledby="hPlayer" hidden>
+  <div class="win-bar" id="winBar">
+    <span class="win-label">MT_01 / PLAYER</span>
     <h2 id="hPlayer" class="sr" data-i18n="player">플레이어</h2>
-    <div class="screen">
+    <button id="winClose" class="icon sm" data-i18n-aria="closePlayer" aria-label="플레이어 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="screen">
       <div id="yt"></div>
       <video id="video" playsinline hidden></video>
       <p id="empty" class="empty" data-i18n="emptyPlayer">유튜브 주소를 넣거나 내 파일을 열어 주세요.</p>
@@ -44,17 +48,19 @@
       <button id="fwd" class="icon" data-i18n-aria="fwd5" aria-label="5초 앞으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg></button>
       <span id="clock" class="clock">0:00 / 0:00</span>
       <button id="tabAudio" class="btn" data-i18n="tabAudio">탭 소리 연결</button>
-      <button id="resume" class="btn accent" hidden data-i18n="resume">지난 연습 이어하기</button>
     </div>
-  </section>
+</div>
 
-  <!-- 2. Score -->
+<main class="bento">
+  <!-- 1. Score: the main surface -->
   <section class="tile t-staff" data-fig="MT_02 / SCORE" aria-labelledby="hStaff">
     <div class="tile-head">
       <h2 id="hStaff" data-i18n="staff">악보</h2>
       <button id="selectMode" class="btn sm" aria-pressed="false" data-i18n="selectSection">구간 선택</button>
     </div>
-    <svg id="staff" class="staff" viewBox="0 25 600 200" role="img" data-i18n-aria="staffAria" aria-label="현재 재생 위치의 오선지"></svg>
+    <div id="scoreScroll" class="score-scroll">
+      <svg id="staff" class="staff" viewBox="0 0 1000 200" role="img" data-i18n-aria="staffAria" aria-label="전체 악보"></svg>
+    </div>
     <p class="hint" id="staffHint" data-i18n="staffHint">음표를 누르면 그 위치로 이동합니다. MIDI를 연결하면 정확한 음표가 표시됩니다.</p>
   </section>
 
