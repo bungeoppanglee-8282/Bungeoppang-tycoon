@@ -67,7 +67,7 @@ function applyLang(l) {
   document.documentElement.lang = lang(); document.title = t('brand');
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
-  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); el.title = t(el.dataset.i18nAria); });
   refreshLabels();
   if (voiceOn) { rec.stop(); } // restarts in the new language via onend
 }
@@ -546,6 +546,44 @@ function run({ cmd, value }) {
   A[cmd]?.();
   setTimeout(syncPlayIcon, 300);
 }
+
+// ---------- resizable bento tiles: drag the corner handle, arrow keys, double-click resets ----------
+const LAYOUT_KEY = 'musicTeacher.layout';
+let layout = {};
+try { layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}'); } catch {}
+const spanOf = (el, prop) => +(getComputedStyle(el)[prop].match(/span (\d+)/)?.[1] || 1);
+function setSpan(tile, cs, rs) {
+  cs = Math.min(12, Math.max(2, cs)); rs = Math.min(4, Math.max(1, rs));
+  tile.style.setProperty('--cs', cs); tile.style.setProperty('--rs', rs);
+  layout[tile.dataset.fig] = [cs, rs];
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch {}
+}
+document.querySelectorAll('.tile[data-fig]').forEach(tile => {
+  const saved = layout[tile.dataset.fig];
+  if (saved) { tile.style.setProperty('--cs', saved[0]); tile.style.setProperty('--rs', saved[1]); }
+  const h = document.createElement('button');
+  h.className = 'resize'; h.dataset.i18nAria = 'resize';
+  h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8 8 20M20 14l-6 6"/></svg>';
+  h.onpointerdown = e => {
+    e.preventDefault(); h.setPointerCapture(e.pointerId);
+    const cs0 = spanOf(tile, 'gridColumnStart'), rs0 = spanOf(tile, 'gridRowStart');
+    const colW = tile.parentElement.clientWidth / 12, rowH = tile.offsetHeight / rs0, x0 = e.clientX, y0 = e.clientY;
+    tile.classList.add('resizing');
+    h.onpointermove = ev => setSpan(tile, Math.round(cs0 + (ev.clientX - x0) / colW), Math.round(rs0 + (ev.clientY - y0) / rowH));
+    h.onpointerup = h.onpointercancel = () => { h.onpointermove = null; tile.classList.remove('resizing'); };
+  };
+  h.onkeydown = e => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    setSpan(tile, spanOf(tile, 'gridColumnStart') + d[0], spanOf(tile, 'gridRowStart') + d[1]);
+  };
+  h.ondblclick = () => {
+    tile.style.removeProperty('--cs'); tile.style.removeProperty('--rs'); delete layout[tile.dataset.fig];
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch {}
+  };
+  tile.append(h);
+});
 
 // ---------- autosave + resume (localStorage + IndexedDB for files) ----------
 const KEY = 'musicTeacher.session';
