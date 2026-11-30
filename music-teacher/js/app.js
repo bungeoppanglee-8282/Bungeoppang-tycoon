@@ -276,7 +276,7 @@ function lightKeys(refNow, heard) {
 
 // ---------- full score: every note laid out in systems; each tick only flips note states ----------
 const SVGNS = 'http://www.w3.org/2000/svg';
-const SYS_SEC = 6, SYS_H = 170, X0 = 64, XW = 910, SVG_W = 1000;
+const SYS_SEC = 6, SYS_H = 170, X0 = 64, XW = 650, SVG_W = 740; // narrow drawing width: the score lives in the left 3.5 column
 const el = (tag, attrs, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; };
 let scoreNotes = null, scoreCount = -1, scoreOff = 0, scoreItems = [], scoreGroups = [], scoreHead = null, scoreSys = -1;
 const dirtyScore = () => { scoreCount = -1; };
@@ -284,11 +284,11 @@ function addSystems(count) { // grow the page downward; existing systems are nev
   const svg = $('staff');
   for (let k = scoreGroups.length; k < count; k++) {
     // staffPos() puts the grand staff between y 60..180; shift each system down by its row
-    const g = el('g', { transform: `translate(0 ${k * SYS_H - 30})` });
+    const g = el('g', { transform: `translate(0 ${k * SYS_H - 20})` }); // -20 keeps the first line's chord buttons inside the top edge
     for (const y of [60, 70, 80, 90, 100, 140, 150, 160, 170, 180]) g.append(el('line', { x1: 10, x2: X0 + XW, y1: y, y2: y }));
     g.append(el('line', { x1: X0 + XW, x2: X0 + XW, y1: 60, y2: 180, class: 'bar' }), el('line', { x1: 10, x2: 10, y1: 60, y2: 180, class: 'bar' }));
     g.append(el('text', { x: 14, y: 103, class: 'clef' }, '𝄞'), el('text', { x: 14, y: 172, class: 'clef' }, '𝄢'));
-    g.append(el('text', { x: 14, y: 52, class: 'sys-label' }, fmtTime(k * SYS_SEC + scoreOff)));
+    g.append(el('text', { x: 12, y: 50, class: 'sys-label' }, fmtTime(k * SYS_SEC + scoreOff)));
     svg.append(g); scoreGroups.push(g);
   }
   svg.setAttribute('viewBox', `0 0 ${SVG_W} ${scoreGroups.length * SYS_H + 20}`);
@@ -323,8 +323,8 @@ function buildScore() { // full redraw: new song, MIDI, sync or loop change; hea
     if (!name || name === prev) continue;
     prev = name;
     const chip = el('g', { class: 'chord-chip', role: 'button', tabindex: 0, 'aria-label': t('chordOpen', { c: name }) });
-    const x = X0 + (w % 4) / 4 * XW + 4, wdt = name.length * 9 + 14;
-    chip.append(el('rect', { x, y: 30, width: wdt, height: 20, rx: 5 }), el('text', { x: x + 7, y: 45 }, name));
+    const x = X0 + (w % 4) / 4 * XW + 4, wdt = name.length * 11 + 16;
+    chip.append(el('rect', { x, y: 24, width: wdt, height: 26, rx: 6 }), el('text', { x: x + 8, y: 43 }, name));
     chip.onclick = () => openChordSheet(name, chip);
     chip.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChordSheet(name, chip); } };
     scoreGroups[Math.floor(w / 4)].append(chip);
@@ -709,7 +709,7 @@ function setSpan(tile, cs, rs) {
   layout[tile.dataset.fig] = [cs, rs];
   try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch {}
 }
-document.querySelectorAll('.tile[data-fig]').forEach(tile => {
+document.querySelectorAll('.bento > .tile[data-fig]').forEach(tile => { // the score column is not a grid tile
   const saved = layout[tile.dataset.fig];
   if (saved) { tile.style.setProperty('--cs', saved[0]); tile.style.setProperty('--rs', saved[1]); }
   const h = document.createElement('button');

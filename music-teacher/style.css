@@ -91,7 +91,7 @@ select.btn { padding-right: 8px; background: var(--bg); }
 .score-empty p { margin: 0; font: 13px/1.7 var(--mono); color: var(--muted-fg); }
 .score-scroll { flex: 1; min-height: 280px; max-height: 64vh; overflow-y: auto; border: 1px solid var(--line); background: var(--bg); scroll-behavior: smooth; }
 .staff { display: block; width: 100%; height: auto; color: var(--fg); }
-.staff .sys-label { fill: var(--label); stroke: none; font: 11px var(--mono); }
+.staff .sys-label { fill: var(--label); stroke: none; font: 15px var(--mono); } /* drawing units: shown ~0.7x in the left column */
 .staff .bar { stroke: var(--line-hi); stroke-width: 1; }
 .staff .n.past { fill: var(--label); opacity: .55; }
 .staff .stem.past { stroke: var(--label); opacity: .55; }
@@ -181,7 +181,7 @@ audio { width: 100%; }
 /* Chord chips on the score */
 .staff .chord-chip { cursor: pointer; outline: none; }
 .staff .chord-chip rect { fill: var(--card); stroke: var(--accent); stroke-width: 1; }
-.staff .chord-chip text { fill: var(--accent); stroke: none; font: 600 13px var(--mono); }
+.staff .chord-chip text { fill: var(--accent); stroke: none; font: 600 17px var(--mono); }
 .staff .chord-chip:hover rect, .staff .chord-chip:focus-visible rect { fill: var(--accent); }
 .staff .chord-chip:hover text, .staff .chord-chip:focus-visible text { fill: var(--bg); }
 
@@ -240,3 +240,17 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
   .menu-links { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .page { width: calc(100% - 32px); margin-top: 20px; }
 }
+
+/* Split screen: score on the left (3.5), keyboard and tools on the right (5.5) */
+.split { display: grid; grid-template-columns: minmax(0, 3.5fr) minmax(0, 5.5fr); align-items: start; width: min(100% - 48px, 1680px); margin: 24px auto 0; }
+.split .bento { width: auto; margin: 0; }
+.split-left { position: sticky; top: 72px; height: calc(100vh - 88px); display: flex; min-width: 0; }
+.split-left .tile { flex: 1; border: 1px solid var(--line); border-right: 0; }
+.split-left .score-scroll { max-height: none; }
+@media (max-width: 1100px) {
+  .split { grid-template-columns: 1fr; }
+  .split-left { position: static; height: auto; }
+  .split-left .tile { border-right: 1px solid var(--line); border-bottom: 0; }
+  .split-left .score-scroll { max-height: 64vh; }
+}
+@media (max-width: 767px) { .split { width: calc(100% - 32px); } }

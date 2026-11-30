@@ -64,7 +64,8 @@
 
 <p id="toast" class="toast" role="status" aria-live="polite"></p>
 
-<main class="bento">
+<div class="split">
+<aside class="split-left">
   <!-- 1. Score: the main surface -->
   <section class="tile t-staff" data-fig="MT_02 / SCORE" aria-labelledby="hStaff">
     <div class="tile-head">
@@ -84,6 +85,8 @@
     <p class="hint" id="staffHint" data-i18n="staffHint">음표를 누르면 그 위치로 이동합니다. MIDI를 연결하면 정확한 음표가 표시됩니다.</p>
   </section>
 
+</aside>
+<main class="bento">
   <!-- 3. Keyboard -->
   <section class="tile t-keys" data-fig="MT_03 / KEYBOARD · A0–C8" aria-labelledby="hKeys">
     <div class="tile-head"><h2 id="hKeys" data-i18n="keys">건반</h2><span id="nowNotes" class="mono" aria-live="off">—</span></div>
@@ -199,6 +202,7 @@
     <span id="speakerOut" class="hint"></span>
   </section>
 </main>
+</div>
 </div>
 
 <section id="view-songs" class="view page" aria-labelledby="hSongs" hidden>
