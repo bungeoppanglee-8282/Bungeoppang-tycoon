@@ -87,6 +87,8 @@ select.btn { padding-right: 8px; background: var(--bg); }
 .clock { font: 600 14px var(--mono); font-variant-numeric: tabular-nums; margin-right: auto; }
 
 /* Staff */
+.score-empty { position: sticky; top: 0; z-index: 1; display: grid; gap: 12px; margin: 16px; padding: 16px; max-width: 560px; border: 1px dashed var(--line-hi); border-radius: 10px; background: var(--surface); }
+.score-empty p { margin: 0; font: 13px/1.7 var(--mono); color: var(--muted-fg); }
 .score-scroll { flex: 1; min-height: 280px; max-height: 64vh; overflow-y: auto; border: 1px solid var(--line); background: var(--bg); scroll-behavior: smooth; }
 .staff { display: block; width: 100%; height: auto; color: var(--fg); }
 .staff .sys-label { fill: var(--label); stroke: none; font: 11px var(--mono); }

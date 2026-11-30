@@ -115,6 +115,7 @@ async function openYouTube(id, startAt = 0) {
     },
   };
   player.setRate(st.speed);
+  if (!tabNode && !ref.length) toast(t('needTabAudio')); // YouTube audio is cross-origin: nothing to analyse until shared
 }
 let mediaNode = null;
 function openFile(blob, name, startAt = 0) {
@@ -191,9 +192,11 @@ $('fwd').onclick = () => player?.seek(player.time() + 5);
 
 // Tab audio: lets the analyser hear a YouTube tab (shared via the browser picker).
 let tabNode = null;
+$('scoreTab').onclick = () => $('tabAudio').click();
 $('tabAudio').onclick = async () => {
   try {
-    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    // preferCurrentTab: Chrome offers this tab first, so sharing the YouTube audio is one click
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true, preferCurrentTab: true, selfBrowserSurface: 'include' });
     if (!s.getAudioTracks().length) { s.getTracks().forEach(x => x.stop()); throw new Error('no audio'); }
     s.getVideoTracks().forEach(x => x.stop());
     tabNode?.disconnect();
@@ -319,6 +322,7 @@ function buildScore() {
 }
 function updateScore(t0) {
   const notes = ref.length ? ref : detected;
+  $('scoreEmpty').hidden = notes.length > 0;
   const changed = notes !== scoreNotes || notes.length !== scoreCount || (ref.length && scoreOff !== st.sync);
   // detected notes grow every tick while playing: rebuild those at most once a second
   if (changed && (ref.length || scoreCount < 0 || performance.now() - scoreBuiltAt > 1000)) buildScore();

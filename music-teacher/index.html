@@ -59,6 +59,13 @@
       <button id="selectMode" class="btn sm" aria-pressed="false" data-i18n="selectSection">구간 선택</button>
     </div>
     <div id="scoreScroll" class="score-scroll">
+      <div id="scoreEmpty" class="score-empty">
+        <p data-i18n="scoreEmpty">악보에 표시할 음이 아직 없습니다. 유튜브 영상은 브라우저가 소리를 직접 읽을 수 없어서, 이 탭의 소리를 공유하거나 같은 곡의 MIDI를 연결해야 합니다.</p>
+        <div class="row">
+          <button id="scoreTab" class="btn primary" data-i18n="shareTab">이 탭 소리 공유</button>
+          <label class="btn" for="midiFile" data-i18n="openMidi">MIDI 연결</label>
+        </div>
+      </div>
       <svg id="staff" class="staff" viewBox="0 0 1000 200" role="img" data-i18n-aria="staffAria" aria-label="전체 악보"></svg>
     </div>
     <p class="hint" id="staffHint" data-i18n="staffHint">음표를 누르면 그 위치로 이동합니다. MIDI를 연결하면 정확한 음표가 표시됩니다.</p>
