@@ -36,7 +36,7 @@ const an = ac.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.
 const fbuf = new Float32Array(an.frequencyBinCount);
 const sfxGain = ac.createGain(); sfxGain.connect(ac.destination);
 const SFX = {};
-for (const n of ['tick', 'accent', 'success', 'error', 'wake', 'rec'])
+for (const n of ['tick', 'accent', 'success', 'error', 'wake', 'rec', 'click'])
   fetch(`sounds/${n}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { SFX[n] = b; }).catch(() => {});
 function sfx(name, when = 0, gain = 1) {
   if (!SFX[name]) return 0;
@@ -99,7 +99,7 @@ async function openYouTube(id, startAt = 0) {
     if (yt) { yt.loadVideoById({ videoId: id, startSeconds: startAt }); res(); return; }
     yt = new YT.Player('yt', {
       videoId: id, playerVars: { playsinline: 1, rel: 0, start: Math.floor(startAt) },
-      events: { onReady: res, onError: () => { toast(t('ytFail')); sfx('error'); }, onStateChange: syncPlayIcon },
+      events: { onReady: res, onError: () => toast(t('ytFail')), onStateChange: syncPlayIcon },
     });
   });
   await ready;
@@ -169,7 +169,8 @@ new ResizeObserver(() => { if (!win.hidden && !small()) saveWin(); }).observe(wi
 $('urlForm').onsubmit = e => {
   e.preventDefault();
   const id = parseYouTubeId($('url').value);
-  if (!id) { toast(t('badUrl')); sfx('error'); return; }
+  sfx('click', 0, 0.6); // loading gets a quiet click; problems are shown as text, never a knock
+  if (!id) { toast(t('badUrl')); return; }
   openYouTube(id); save();
 };
 $('mediaFile').onchange = e => {

@@ -26,7 +26,7 @@ node tests/run.mjs              # 로직 자체 검사 (10개)
 | js/i18n.js | 한국어·영어·중국어·일본어 전체 문구 |
 | js/instruments.js | 기타 12코드, 플루트 C4–C6 반음 운지 |
 | js/wav.js | 합친 결과 WAV 인코딩 |
-| sounds/*.mp3 | earshot으로 생성한 효과음 (메트로놈 강박·약박, 녹음 시작, 성공, 오류, 음성 명령 확인) |
+| sounds/*.mp3 | earshot으로 생성한 효과음 (메트로놈 강박·약박, 녹음 시작, 성공, 오류, 음성 명령 확인, 불러오기 클릭) |
 
 ## 이전 문서(Piano Lens) 대비 보완
 
