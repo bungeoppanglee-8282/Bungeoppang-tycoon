@@ -698,6 +698,27 @@ function run({ cmd, value }) {
   setTimeout(syncPlayIcon, 300);
 }
 
+// ---------- split screen: drag the divider (or arrow keys) to size the score column; double-click resets ----------
+const split = document.querySelector('.split'), splitter = $('splitter'), SPLIT_KEY = 'musicTeacher.split';
+function setSplit(pct, store = true) {
+  if (pct == null) split.style.removeProperty('--left');
+  else split.style.setProperty('--left', `${(pct = Math.min(70, Math.max(20, pct)))}%`); // keep both sides usable
+  splitter.setAttribute('aria-valuenow', Math.round(pct ?? 38.9));
+  if (store) try { pct == null ? localStorage.removeItem(SPLIT_KEY) : localStorage.setItem(SPLIT_KEY, pct); } catch {}
+}
+try { const v = parseFloat(localStorage.getItem(SPLIT_KEY)); if (v) setSplit(v, false); } catch {}
+splitter.onpointerdown = e => {
+  e.preventDefault(); splitter.setPointerCapture(e.pointerId); split.classList.add('dragging');
+  const r = split.getBoundingClientRect();
+  splitter.onpointermove = ev => setSplit((ev.clientX - r.left) / r.width * 100);
+  splitter.onpointerup = splitter.onpointercancel = () => { splitter.onpointermove = null; split.classList.remove('dragging'); };
+};
+splitter.onkeydown = e => {
+  const d = { ArrowLeft: -2, ArrowRight: 2 }[e.key];
+  if (d) { e.preventDefault(); setSplit(+splitter.getAttribute('aria-valuenow') + d); }
+};
+splitter.ondblclick = () => setSplit(null);
+
 // ---------- resizable bento tiles: drag the corner handle, arrow keys, double-click resets ----------
 const LAYOUT_KEY = 'musicTeacher.layout';
 let layout = {};

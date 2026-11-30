@@ -242,13 +242,20 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
 }
 
 /* Split screen: score on the left (3.5), keyboard and tools on the right (5.5) */
-.split { display: grid; grid-template-columns: minmax(0, 3.5fr) minmax(0, 5.5fr); align-items: start; width: min(100% - 48px, 1680px); margin: 24px auto 0; }
+/* --left is set by dragging the splitter; default 3.5 : 5.5 = 38.9% */
+.split { display: grid; grid-template-columns: minmax(0, var(--left, 38.9%)) 12px minmax(0, 1fr); align-items: start; width: min(100% - 48px, 1680px); margin: 24px auto 0; }
 .split .bento { width: auto; margin: 0; }
 .split-left { position: sticky; top: 72px; height: calc(100vh - 88px); display: flex; min-width: 0; }
 .split-left .tile { flex: 1; border: 1px solid var(--line); border-right: 0; }
 .split-left .score-scroll { max-height: none; }
+.splitter { align-self: stretch; cursor: col-resize; touch-action: none; position: relative; outline-offset: -2px; }
+.splitter::before { content: ""; position: absolute; inset: 0 5px; background: var(--line-hi); transition: background-color .15s; }
+.splitter:hover::before, .splitter:focus-visible::before, .split.dragging .splitter::before { background: var(--accent); }
+.split.dragging { cursor: col-resize; user-select: none; }
+.split.dragging iframe { pointer-events: none; }
 @media (max-width: 1100px) {
   .split { grid-template-columns: 1fr; }
+  .splitter { display: none; }
   .split-left { position: static; height: auto; }
   .split-left .tile { border-right: 1px solid var(--line); border-bottom: 0; }
   .split-left .score-scroll { max-height: 64vh; }
