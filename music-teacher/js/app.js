@@ -278,6 +278,7 @@ function lightKeys(refNow, heard) {
 const SVGNS = 'http://www.w3.org/2000/svg';
 const SYS_SEC = 6, SYS_H = 170, X0 = 64, XW = 650, SVG_W = 740; // narrow drawing width: the score lives in the left 3.5 column
 const el = (tag, attrs, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; };
+let chordLine = []; // [{ name, a }] in score time, filled with the chord buttons
 let scoreNotes = null, scoreCount = -1, scoreOff = 0, scoreItems = [], scoreGroups = [], scoreHead = null, scoreSys = -1;
 const dirtyScore = () => { scoreCount = -1; };
 function addSystems(count) { // grow the page downward; existing systems are never redrawn
@@ -318,12 +319,13 @@ function buildScore() { // full redraw: new song, MIDI, sync or loop change; hea
   }
   notes.forEach(drawNote);
   // built-in pieces carry their written chords; MIDI and heard notes are read in 1.5 s slices
+  chordLine = [];
   const spans = notes.spans || Array.from({ length: scoreGroups.length * 4 }, (_, w) => ({ a: w * SYS_SEC / 4, b: (w + 1) * SYS_SEC / 4 }));
   let prev = null;
   for (const sp of spans) {
     const name = sp.name ?? windowChord(notes, sp.a, sp.b);
     if (!name || name === '-' || name === prev) continue;
-    prev = name;
+    prev = name; chordLine.push({ name, a: sp.a });
     const chip = el('g', { class: 'chord-chip', role: 'button', tabindex: 0, 'aria-label': t('chordOpen', { c: name }) });
     const { sys, frac } = scoreLayout(sp.a, SYS_SEC), x = X0 + frac * XW + 4, wdt = name.length * 11 + 16;
     chip.append(el('rect', { x, y: 24, width: wdt, height: 26, rx: 6 }), el('text', { x: x + 8, y: 43 }, name));
@@ -355,6 +357,28 @@ function updateScore(t0) {
       box.scrollTo({ top: Math.max(0, sys * SYS_H * scale - 12), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   }
+}
+// Helper under the keyboard: what comes next, drawn for the chosen instrument (flute shows the next melody note)
+let helperKey = '';
+function updateHelper(t0) {
+  const mt = t0 - scoreOff, notes = ref.length ? ref : detected;
+  const flute = st.inst === 'flute', next = chordLine.find(c => c.a > mt + 0.05), cur = chordLine.findLast(c => c.a <= mt + 0.05);
+  const nextNote = flute ? notes.find(n => n.time > mt + 0.05 && FLUTE[n.midi]) : null;
+  $('nextChord').hidden = flute ? !notes.some(n => FLUTE[n.midi]) : !chordLine.length;
+  if ($('nextChord').hidden) return;
+  const at = flute ? nextNote?.time : next?.a;
+  $('ncWhen').textContent = at == null ? t('ncEnd') : t('ncIn', { s: ((at - mt) / st.speed).toFixed(1) });
+  $('ncNow').textContent = flute ? '' : t('ncNow', { c: cur?.name ?? '—' });
+  const key = `${st.inst}|${flute ? nextNote?.midi : next?.name}|${lang()}`;
+  if (key === helperKey) return; // redraw only when the next chord, instrument or language changes
+  helperKey = key;
+  const svg = $('ncFig'); svg.replaceChildren();
+  $('ncLabel').textContent = t(flute ? 'nextNote' : 'nextChord');
+  $('ncName').textContent = flute ? (nextNote ? noteName(nextNote.midi) : '—') : (next?.name ?? '—');
+  if (flute) { if (nextNote) { svg.setAttribute('viewBox', '0 0 320 90'); drawFlute(nextNote.midi, svg); } }
+  else if (next && st.inst === 'guitar') { svg.setAttribute('viewBox', '0 0 140 150'); drawFret(svg, next.name); }
+  else if (next) { svg.setAttribute('viewBox', '0 0 420 88'); drawMiniKeys(svg, next.name); }
+  svg.setAttribute('aria-label', `${$('ncLabel').textContent} ${$('ncName').textContent}`);
 }
 function noteClick(n, off) {
   if (selectMode === 1) { setLoop(n.time + off, null); selectMode = 2; toast(t('selectB')); return; }
@@ -390,6 +414,7 @@ setInterval(() => {
   const refNow = ref.filter(n => n.time <= mt && mt < n.end).map(n => n.midi);
   lightKeys(refNow, heard);
   updateScore(now);
+  updateHelper(now);
   if (st.inst === 'guitar') { const c = nameChord(refNow.length ? refNow : heard); if (c) { $('chordAuto').textContent = t('chordAuto', { c }); drawChord(c); } }
   if (st.inst === 'flute') { const n = (refNow.length ? refNow : heard).find(m => FLUTE[m]); if (n) drawFlute(n); }
   if (recorder?.state === 'recording') captureMic();
@@ -446,9 +471,9 @@ $('strumPlay').onclick = () => {
 };
 for (let m = FLUTE_RANGE[0]; m <= FLUTE_RANGE[1]; m++) $('fluteNote').append(new Option(noteName(m), m));
 $('fluteNote').onchange = e => drawFlute(+e.target.value);
-function drawFlute(m) {
-  $('fluteNote').value = m;
-  const f = FLUTE[m], svg = $('flute'); svg.replaceChildren();
+function drawFlute(m, svg = $('flute')) {
+  if (svg.id === 'flute') $('fluteNote').value = m;
+  const f = FLUTE[m]; svg.replaceChildren();
   const on = k => f.keys.includes(k);
   svg.append(el('rect', { x: 4, y: 34, width: 312, height: 22, rx: 11 }));
   const holes = [['L1', 60], ['L2', 90], ['L3', 120], ['R1', 175], ['R2', 205], ['R3', 235]];

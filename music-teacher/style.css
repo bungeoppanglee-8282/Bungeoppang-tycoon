@@ -47,9 +47,8 @@ select.btn { padding-right: 8px; background: var(--bg); }
 
 /* Blueprint grid: continuous 1px lines instead of gapped cards */
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(120px, auto); width: min(100% - 48px, 1440px); margin: 48px auto 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); grid-auto-flow: row dense; }
-.tile { position: relative; background: var(--card); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 40px 22px 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; transition: background-color .25s; }
+.tile { position: relative; background: var(--card); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; transition: background-color .25s; }
 .tile:hover { background: #0D0E11; }
-.tile[data-fig]::before { content: attr(data-fig); position: absolute; top: 12px; left: 14px; font: 10px/1.4 var(--mono); letter-spacing: .08em; color: var(--label); text-transform: uppercase; }
 .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 /* Desktop spans; --cs/--rs are set by the resize handle (js) and saved per viewer */
 .t-staff   { grid-column: span var(--cs, 12); grid-row: span var(--rs, 3); }
@@ -74,7 +73,7 @@ select.btn { padding-right: 8px; background: var(--bg); }
 @media (max-width: 767px) {
   .top { margin: 8px 12px 0; padding: 12px 14px; position: static; }
   .bento { grid-template-columns: 1fr; width: calc(100% - 32px); margin-top: 24px; }
-  .bento > .tile { grid-column: 1 / -1; padding: 36px 16px 18px; }
+  .bento > .tile { grid-column: 1 / -1; padding: 18px 16px; }
 }
 
 /* Player: navy blueprint screen */
@@ -165,10 +164,9 @@ audio { width: 100%; }
 
 /* Floating player window: separate layer above the grid, drag the bar, resize from the corner */
 .float-win { position: fixed; z-index: 8; left: var(--wx, calc(100vw - 448px)); top: var(--wy, 96px); width: 420px; height: 330px; min-width: 280px; min-height: 230px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; background: var(--surface); border: 1px solid var(--line-hi); border-radius: 14px; box-shadow: 0 24px 60px -20px #000, 0 0 0 1px #000; resize: both; overflow: hidden; }
-.win-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -12px; padding: 4px 6px 4px 14px; border-bottom: 1px solid var(--line); cursor: grab; touch-action: none; user-select: none; }
+.win-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 -12px; padding: 4px 6px 4px 14px; border-bottom: 1px solid var(--line); cursor: grab; touch-action: none; user-select: none; }
 .float-win.dragging .win-bar { cursor: grabbing; }
 .float-win.dragging iframe, .float-win.dragging video { pointer-events: none; }
-.win-label { font: 10px/1.4 var(--mono); letter-spacing: .08em; color: var(--label); }
 .float-win .screen { min-height: 120px; aspect-ratio: auto; }
 .float-win .transport { padding-bottom: 6px; }
 @media (max-width: 767px) {
@@ -261,3 +259,12 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
   .split-left .score-scroll { max-height: 64vh; }
 }
 @media (max-width: 767px) { .split { width: calc(100% - 32px); } }
+
+.t-keys h2 { color: #fff; }
+/* Helper under the keyboard: the chord (or flute note) coming next, drawn for the chosen instrument */
+.next-chord { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.nc-text { display: grid; gap: 2px; min-width: 120px; }
+.nc-name { font: 400 2.2rem var(--sans); letter-spacing: -0.03em; color: var(--accent); }
+.nc-fig { height: 110px; width: auto; max-width: min(100%, 420px); margin: 0; }
+.nc-fig .pk-w { fill: #E9E9EB; stroke: #1A1B1E; } .nc-fig .pk-b { fill: #16171A; stroke: #000; } .nc-fig .pk-on { fill: var(--accent); }
+.nc-fig .pk-label { fill: var(--bg); stroke: none; font: 600 10px var(--mono); }

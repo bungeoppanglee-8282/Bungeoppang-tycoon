@@ -29,7 +29,6 @@
 
 <div id="playerWin" class="float-win" role="dialog" aria-labelledby="hPlayer" hidden>
   <div class="win-bar" id="winBar">
-    <span class="win-label">MT_01 / PLAYER</span>
     <h2 id="hPlayer" class="sr" data-i18n="player">플레이어</h2>
     <button id="winClose" class="icon sm" data-i18n-aria="closePlayer" aria-label="플레이어 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
@@ -92,6 +91,15 @@
   <section class="tile t-keys" data-fig="MT_03 / KEYBOARD · A0–C8" aria-labelledby="hKeys">
     <div class="tile-head"><h2 id="hKeys" data-i18n="keys">건반</h2><span id="nowNotes" class="mono" aria-live="off">—</span></div>
     <div class="keys-scroll"><div id="keys" class="keys"></div></div>
+    <div id="nextChord" class="next-chord" aria-live="polite" hidden>
+      <div class="nc-text">
+        <span id="ncLabel" class="lbl" data-i18n="nextChord">다음 코드</span>
+        <b id="ncName" class="nc-name">—</b>
+        <span id="ncWhen" class="hint"></span>
+        <span id="ncNow" class="hint"></span>
+      </div>
+      <svg id="ncFig" class="diagram nc-fig" role="img"></svg>
+    </div>
   </section>
 
   <!-- 4. Teacher -->
