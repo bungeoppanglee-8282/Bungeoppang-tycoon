@@ -227,6 +227,8 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
 .song-list li, .alert-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); background: var(--card); min-width: 0; }
 .song-list li > div { display: grid; gap: 2px; min-width: 0; }
 .alert-list li.unread { border-color: var(--accent); }
+.yt-results img { width: 120px; height: 68px; object-fit: cover; flex: none; background: var(--muted); }
+.yt-results li > div { flex: 1; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); }
 .records { width: 100%; border-collapse: collapse; font-size: 14px; }
 .records th, .records td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -234,7 +236,7 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
 .records td:nth-child(2), .records td:nth-child(4) { font-variant-numeric: tabular-nums; }
 .foot a { color: var(--muted-fg); }
 @media (max-width: 767px) {
-  .menubar { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .menubar { position: static; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } /* the player window is the sticky layer on phones */
   .menu-links { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .page { width: calc(100% - 32px); margin-top: 20px; }
 }
