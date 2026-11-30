@@ -6,7 +6,7 @@ import { compare } from '../js/compare.js';
 import { parseCommand } from '../js/commands.js';
 import { encodeWav } from '../js/wav.js';
 import { STRINGS } from '../js/i18n.js';
-import { FLUTE, FLUTE_RANGE, matchChord, chordNotes } from '../js/instruments.js';
+import { FLUTE, FLUTE_RANGE, nameChord, chordNotes, chordShape, chordTones, ROOTS, TYPES, pitchClasses } from '../js/instruments.js';
 import { parseYouTubeId, staffPos, scoreLayout } from '../js/util.js';
 
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok -', name); };
@@ -88,11 +88,27 @@ ok('flute: chromatic C4..C6 covered', () => {
 });
 
 ok('guitar: chord match + staff geometry', () => {
-  assert.equal(matchChord(chordNotes('G')), 'G');
-  assert.equal(matchChord([57, 60, 64]), 'Am');
-  assert.equal(matchChord([60]), null);
+  assert.equal(nameChord(chordNotes('G')), 'G');
+  assert.equal(nameChord([57, 60, 64]), 'Am');
+  assert.equal(nameChord([60, 64, 67, 71]), 'Cmaj7');
+  assert.equal(nameChord([48, 65, 67, 72]), 'Csus4');
+  assert.equal(nameChord([62, 66, 69]), 'D');
+  assert.equal(nameChord([60, 64]), null);
   assert.equal(staffPos(64).y, 100); assert.equal(staffPos(77).y, 60); assert.deepEqual(staffPos(60).ledgers, [110]);
   assert.equal(staffPos(43).y, 180); assert.equal(staffPos(61).sharp, true);
+});
+
+ok('every root x chord type has a guitar shape that plays exactly its chord tones', () => {
+  for (const r of ROOTS) for (const type of Object.keys(TYPES)) {
+    const name = r + type, shape = chordShape(name);
+    assert.ok(shape && shape.length === 6, name);
+    const played = pitchClasses(chordNotes(name)), tones = chordTones(name), root = tones[0];
+    assert.ok(played.every(p => tones.includes(p)), name + ' plays a wrong note');
+    // 7th chords may leave out the 5th (standard voicings like C7 x32310); every other tone must sound
+    const required = tones.length === 4 ? tones.filter(p => p !== (root + 7) % 12) : tones;
+    assert.ok(required.every(p => played.includes(p)), name + ' misses a chord tone');
+    assert.ok(Math.max(...shape) <= 15, name + ' too high');
+  }
 });
 
 ok('score layout: systems of 6 s', () => {

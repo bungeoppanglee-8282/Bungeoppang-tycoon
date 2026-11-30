@@ -175,3 +175,27 @@ audio { width: 100%; }
   .float-win .screen { aspect-ratio: 16 / 9; }
   .win-bar { cursor: default; }
 }
+
+/* Chord chips on the score */
+.staff .chord-chip { cursor: pointer; outline: none; }
+.staff .chord-chip rect { fill: var(--card); stroke: var(--accent); stroke-width: 1; }
+.staff .chord-chip text { fill: var(--accent); stroke: none; font: 600 13px var(--mono); }
+.staff .chord-chip:hover rect, .staff .chord-chip:focus-visible rect { fill: var(--accent); }
+.staff .chord-chip:hover text, .staff .chord-chip:focus-visible text { fill: var(--bg); }
+
+/* Chord bottom sheet (native <dialog>: focus trap, Esc closes) */
+dialog.sheet { margin: auto auto 0; width: min(560px, 100%); max-width: 100%; max-height: 88vh; overflow: auto; padding: 10px max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); border: 1px solid var(--line-hi); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface); color: var(--fg); }
+dialog.sheet[open] { display: grid; gap: 14px; animation: sheet-up .24s cubic-bezier(.2, .8, .2, 1); }
+dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+.sheet-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line-hi); justify-self: center; }
+.sheet-head { display: flex; align-items: center; gap: 12px; }
+.sheet-title { font-size: 2.2rem; letter-spacing: -0.03em; }
+.sheet-head .icon { margin-left: auto; }
+.sheet-body { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; align-items: center; }
+.sheet-fig { margin: 0; display: grid; gap: 6px; justify-items: center; min-width: 0; }
+.sheet .pk-w { fill: #E9E9EB; stroke: #1A1B1E; }
+.sheet .pk-b { fill: #16171A; stroke: #000; }
+.sheet .pk-on { fill: var(--accent); }
+.sheet .pk-label { fill: var(--bg); stroke: none; font: 600 10px var(--mono); }
+@media (max-width: 480px) { .sheet-body { grid-template-columns: 1fr; } }

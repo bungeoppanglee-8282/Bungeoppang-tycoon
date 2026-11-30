@@ -31,7 +31,7 @@ const S = {
     speakerSet: '출력: {name}', voiceUnsupported: '이 브라우저는 음성 인식을 지원하지 않습니다.', unknownCmd: '명령을 이해하지 못했습니다.',
     mixEmpty: '합칠 파일을 먼저 추가하세요.', mixExported: '합친 파일을 저장했습니다.', resumed: '지난 연습 위치로 돌아왔습니다.',
     fileLost: '지난 파일을 다시 선택해 주세요.', chordAuto: '감지: {c}', recording: '녹음 중… 기준 MIDI와 함께 연주하세요.',
-    decodeFail: '오디오 파일을 해독하지 못했습니다.', remove: '삭제', closePlayer: '플레이어 닫기 (소리는 계속 재생)', resize: '드래그해서 칸 크기 조절 (방향키 가능, 더블클릭하면 원래대로)',
+    decodeFail: '오디오 파일을 해독하지 못했습니다.', remove: '삭제', close: '닫기', guitarFingering: '기타 운지', pianoVoicing: '피아노 구성음', playChord: '소리 듣기', chordOpen: '{c} 코드 운지 보기', closePlayer: '플레이어 닫기 (소리는 계속 재생)', resize: '드래그해서 칸 크기 조절 (방향키 가능, 더블클릭하면 원래대로)',
   },
   en: {
     brand: 'Music Teacher', urlLabel: 'YouTube URL', urlPh: 'Paste a YouTube link', load: 'Load',
@@ -62,7 +62,7 @@ const S = {
     speakerSet: 'Output: {name}', voiceUnsupported: 'This browser has no speech recognition.', unknownCmd: 'Command not understood.',
     mixEmpty: 'Add files to layer first.', mixExported: 'Saved the mixed file.', resumed: 'Back where you left off.',
     fileLost: 'Please pick your last file again.', chordAuto: 'Heard: {c}', recording: 'Recording… play along with the MIDI.',
-    decodeFail: 'Could not decode the audio file.', remove: 'Remove', closePlayer: 'Close player (audio keeps playing)', resize: 'Drag to resize this panel (arrow keys work, double-click to reset)',
+    decodeFail: 'Could not decode the audio file.', remove: 'Remove', close: 'Close', guitarFingering: 'Guitar fingering', pianoVoicing: 'Piano voicing', playChord: 'Play chord', chordOpen: 'Show {c} chord fingering', closePlayer: 'Close player (audio keeps playing)', resize: 'Drag to resize this panel (arrow keys work, double-click to reset)',
   },
   zh: {
     brand: '音乐老师', urlLabel: 'YouTube 链接', urlPh: '粘贴 YouTube 链接', load: '载入',
@@ -93,7 +93,7 @@ const S = {
     speakerSet: '输出：{name}', voiceUnsupported: '此浏览器不支持语音识别。', unknownCmd: '无法理解该命令。',
     mixEmpty: '请先添加要叠加的文件。', mixExported: '已保存合成文件。', resumed: '已回到上次练习的位置。',
     fileLost: '请重新选择上次的文件。', chordAuto: '识别：{c}', recording: '录音中…请跟随 MIDI 演奏。',
-    decodeFail: '无法解码音频文件。', remove: '删除', closePlayer: '关闭播放器（声音继续播放）', resize: '拖动调整面板大小（可用方向键，双击恢复默认）',
+    decodeFail: '无法解码音频文件。', remove: '删除', close: '关闭', guitarFingering: '吉他指法', pianoVoicing: '钢琴组成音', playChord: '试听', chordOpen: '查看 {c} 和弦指法', closePlayer: '关闭播放器（声音继续播放）', resize: '拖动调整面板大小（可用方向键，双击恢复默认）',
   },
   ja: {
     brand: 'ミュージックティーチャー', urlLabel: 'YouTube の URL', urlPh: 'YouTube のリンクを貼り付け', load: '読み込む',
@@ -124,7 +124,7 @@ const S = {
     speakerSet: '出力: {name}', voiceUnsupported: 'このブラウザは音声認識に対応していません。', unknownCmd: 'コマンドを理解できませんでした。',
     mixEmpty: '先に重ねるファイルを追加してください。', mixExported: '重ねたファイルを保存しました。', resumed: '前回の位置に戻りました。',
     fileLost: '前回のファイルをもう一度選んでください。', chordAuto: '検出: {c}', recording: '録音中… MIDI に合わせて演奏してください。',
-    decodeFail: '音声ファイルをデコードできません。', remove: '削除', closePlayer: 'プレーヤーを閉じる（音声は再生を続けます）', resize: 'ドラッグでパネルのサイズを調整（矢印キー可、ダブルクリックで元に戻す）',
+    decodeFail: '音声ファイルをデコードできません。', remove: '削除', close: '閉じる', guitarFingering: 'ギター運指', pianoVoicing: 'ピアノ構成音', playChord: '音を聴く', chordOpen: '{c} コードの運指を見る', closePlayer: 'プレーヤーを閉じる（音声は再生を続けます）', resize: 'ドラッグでパネルのサイズを調整（矢印キー可、ダブルクリックで元に戻す）',
   },
 };
 

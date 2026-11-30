@@ -180,6 +180,20 @@
   </section>
 </main>
 
+<dialog id="chordSheet" class="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="sheetTitle" class="sheet-title">C</h2>
+    <span id="sheetTones" class="mono"></span>
+    <button id="sheetClose" class="icon sm" data-i18n-aria="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="sheet-body">
+    <figure class="sheet-fig"><svg id="sheetFret" class="diagram" viewBox="0 0 140 150" role="img"></svg><figcaption class="hint" data-i18n="guitarFingering">기타 운지</figcaption></figure>
+    <figure class="sheet-fig"><svg id="sheetKeys" class="diagram wide" viewBox="0 0 280 88" role="img"></svg><figcaption class="hint" data-i18n="pianoVoicing">피아노 구성음</figcaption></figure>
+  </div>
+  <button id="sheetPlay" class="btn primary" data-i18n="playChord">소리 듣기</button>
+</dialog>
+
 <footer class="foot"><span data-i18n="footer">음 인식은 추정입니다. 정확한 기준은 같은 곡의 MIDI를 연결하세요.</span> · <span data-i18n="sfx">효과음: earshot</span></footer>
 <script type="module" src="js/app.js"></script>
 </body>

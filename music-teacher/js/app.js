@@ -3,7 +3,7 @@ import { notesFromMags, dbToMags, analysePcm } from './pitch.js';
 import { compare } from './compare.js';
 import { parseCommand } from './commands.js';
 import { encodeWav } from './wav.js';
-import { CHORDS, TUNING, matchChord, FLUTE, FLUTE_RANGE } from './instruments.js';
+import { CHORDS, ROOTS, nameChord, chordShape, chordNotes, chordTones, FLUTE, FLUTE_RANGE } from './instruments.js';
 import { LANGS, setLang, lang, t } from './i18n.js';
 import { parseYouTubeId, fmtTime, staffPos, nearest, scoreLayout } from './util.js';
 
@@ -302,6 +302,19 @@ function buildScore() {
     g.append(head, stem);
     return { n, head, stem, state: null };
   });
+  let prev = null;
+  for (let w = 0; w < systems * 4; w++) {
+    const a = w * SYS_SEC / 4, b = a + SYS_SEC / 4;
+    const name = nameChord(notes.filter(n => n.time < b && n.end > a).map(n => n.midi));
+    if (!name || name === prev) continue;
+    prev = name;
+    const chip = el('g', { class: 'chord-chip', role: 'button', tabindex: 0, 'aria-label': t('chordOpen', { c: name }) });
+    const x = X0 + (w % 4) / 4 * XW + 4, wdt = name.length * 9 + 14;
+    chip.append(el('rect', { x, y: 30, width: wdt, height: 20, rx: 5 }), el('text', { x: x + 7, y: 45 }, name));
+    chip.onclick = () => openChordSheet(name, chip);
+    chip.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChordSheet(name, chip); } };
+    groups[Math.floor(w / 4)].append(chip);
+  }
   scoreHead = el('line', { class: 'now', y1: 40, y2: 200 }); groups[0].append(scoreHead); scoreSys = -1;
 }
 function updateScore(t0) {
@@ -354,7 +367,7 @@ setInterval(() => {
   const refNow = ref.filter(n => n.time <= mt && mt < n.end).map(n => n.midi);
   lightKeys(refNow, heard);
   updateScore(now);
-  if (st.inst === 'guitar') { const c = matchChord(refNow.length ? refNow : heard); if (c) { $('chordAuto').textContent = t('chordAuto', { c }); drawChord(c); } }
+  if (st.inst === 'guitar') { const c = nameChord(refNow.length ? refNow : heard); if (c) { $('chordAuto').textContent = t('chordAuto', { c }); drawChord(c); } }
   if (st.inst === 'flute') { const n = (refNow.length ? refNow : heard).find(m => FLUTE[m]); if (n) drawFlute(n); }
   if (recorder?.state === 'recording') captureMic();
   if (Date.now() - lastSave > 1000) { lastSave = Date.now(); save(); }
@@ -370,9 +383,14 @@ function setInst(inst) {
 for (const c of Object.keys(CHORDS)) $('chord').append(new Option(c, c));
 $('chord').onchange = e => drawChord(e.target.value);
 function drawChord(name) {
-  $('chord').value = name;
-  const svg = $('fret'); svg.replaceChildren();
-  const fr = CHORDS[name], base = Math.max(1, Math.min(...fr.filter(f => f > 0)) > 3 ? Math.min(...fr.filter(f => f > 0)) : 1);
+  if (CHORDS[name]) $('chord').value = name;
+  drawFret($('fret'), name);
+}
+function drawFret(svg, name) {
+  svg.replaceChildren();
+  const fr = chordShape(name);
+  if (!fr) return;
+  const top = Math.max(...fr), low = Math.min(...fr.filter(f => f > 0)), base = top <= 5 ? 1 : low;
   for (let s = 0; s < 6; s++) svg.append(el('line', { x1: 20 + s * 20, x2: 20 + s * 20, y1: 30, y2: 140 }));
   for (let f = 0; f <= 5; f++) svg.append(el('line', { x1: 20, x2: 120, y1: 30 + f * 22, y2: 30 + f * 22, 'stroke-width': f === 0 && base === 1 ? 4 : 1 }));
   if (base > 1) svg.append(el('text', { x: 124, y: 45 }, base + 'fr'));
@@ -393,7 +411,7 @@ strum.forEach((s, i) => {
 });
 $('strumPlay').onclick = () => {
   ac.resume();
-  const step = 60 / st.bpm / 2, notes = CHORDS[$('chord').value].map((f, i) => (f < 0 ? null : TUNING[i] + f)).filter(n => n != null);
+  const step = 60 / st.bpm / 2, notes = chordNotes($('chord').value);
   const cells = $('strum').children;
   strum.forEach((s, i) => {
     const at = ac.currentTime + 0.05 + i * step;
@@ -418,6 +436,42 @@ function drawFlute(m) {
   svg.append(el('text', { x: 280, y: 22 }, f.foot ? `${f.foot} foot` : ''), el('text', { x: 4, y: 22 }, noteName(m)));
 }
 drawFlute(67);
+
+// ---------- chord bottom sheet: guitar fingering + piano voicing ----------
+const sheet = $('chordSheet');
+let sheetChord = null, sheetFrom = null;
+function drawMiniKeys(svg, name) { // C4..B5, chord stacked upward from its root in octave 4
+  svg.replaceChildren();
+  const tones = chordTones(name), root = tones[0];
+  const on = new Set(tones.map(p => 60 + root + (p - root + 12) % 12));
+  const white = [0, 2, 4, 5, 7, 9, 11], W = 20;
+  for (let k = 0; k < 14; k++) {
+    const m = 60 + Math.floor(k / 7) * 12 + white[k % 7];
+    svg.append(el('rect', { x: k * W, y: 0, width: W, height: 86, rx: 2, class: 'pk-w' + (on.has(m) ? ' pk-on' : '') }));
+    if (m % 12 === root && on.has(m)) svg.append(el('text', { x: k * W + 6, y: 80, class: 'pk-label' }, ROOTS[root]));
+  }
+  for (let k = 0; k < 14; k++) {
+    if ([2, 6].includes(k % 7)) continue; // no black key after E and B
+    const m = 60 + Math.floor(k / 7) * 12 + white[k % 7] + 1;
+    svg.append(el('rect', { x: k * W + 14, y: 0, width: 12, height: 52, rx: 2, class: 'pk-b' + (on.has(m) ? ' pk-on' : '') }));
+  }
+}
+function openChordSheet(name, from) {
+  sheetChord = name; sheetFrom = from;
+  $('sheetTitle').textContent = name;
+  $('sheetTones').textContent = chordTones(name).map(p => ROOTS[p]).join(' · ');
+  drawFret($('sheetFret'), name); drawMiniKeys($('sheetKeys'), name);
+  $('sheetFret').setAttribute('aria-label', `${name} · ${t('guitarFingering')}`);
+  $('sheetKeys').setAttribute('aria-label', `${name} · ${t('pianoVoicing')}`);
+  if (!sheet.open) sheet.showModal();
+}
+sheet.addEventListener('close', () => sheetFrom?.focus?.());
+sheet.addEventListener('click', e => { // a click outside the sheet's box lands on the backdrop
+  const r = sheet.getBoundingClientRect();
+  if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) sheet.close();
+});
+$('sheetClose').onclick = () => sheet.close();
+$('sheetPlay').onclick = () => { ac.resume(); chordNotes(sheetChord).forEach((n, k) => pluck(n, ac.currentTime + 0.03 + k * 0.03, 1.6, 0.2)); };
 
 // ---------- recording + teacher ----------
 let recorder = null, micStream = null, micAn = null, micBuf = null, frames = [], recBlob = null, recStartAt = 0, lastResult = null;
