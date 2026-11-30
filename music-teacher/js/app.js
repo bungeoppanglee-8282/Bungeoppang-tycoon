@@ -3,9 +3,10 @@ import { notesFromMags, dbToMags, analysePcm } from './pitch.js';
 import { compare } from './compare.js';
 import { parseCommand } from './commands.js';
 import { encodeWav } from './wav.js';
-import { CHORDS, ROOTS, nameChord, chordShape, chordNotes, chordTones, chordIntervals, parseChord, FLUTE, FLUTE_RANGE } from './instruments.js';
+import { CHORDS, ROOTS, nameChord, windowChord, chordShape, chordNotes, chordTones, chordIntervals, parseChord, FLUTE, FLUTE_RANGE } from './instruments.js';
 import { LANGS, setLang, lang, t } from './i18n.js';
 import { parseYouTubeId, fmtTime, staffPos, nearest, scoreLayout } from './util.js';
+import { SONGS } from './songs.js';
 
 const $ = id => document.getElementById(id);
 const TICK = 140; // ms between analysis/render frames
@@ -54,11 +55,11 @@ function pluck(midi, when = ac.currentTime, dur = 1.6, gain = 0.25) { // Karplus
   const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = gain;
   s.buffer = b; s.connect(g).connect(ac.destination); s.start(when);
 }
-function tone(midi) {
-  const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), now = ac.currentTime;
+function tone(midi, now = ac.currentTime) {
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
   o.frequency.value = midiToFreq(midi); o2.frequency.value = midiToFreq(midi) * 2; o2.type = 'triangle';
   g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.3, now + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
-  o.connect(g); o2.connect(g); g.connect(ac.destination); o.start(); o2.start(); o.stop(now + 1.3); o2.stop(now + 1.3);
+  o.connect(g); o2.connect(g); g.connect(ac.destination); o.start(now); o2.start(now); o.stop(now + 1.3); o2.stop(now + 1.3);
 }
 
 // ---------- i18n ----------
@@ -68,7 +69,7 @@ function applyLang(l) {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); el.title = t(el.dataset.i18nAria); });
-  refreshLabels();
+  refreshLabels(); route();
   if (voiceOn) { rec.stop(); } // restarts in the new language via onend
 }
 function refreshLabels() {
@@ -94,12 +95,12 @@ async function openYouTube(id, startAt = 0) {
   await loadYTApi();
   $('video').pause(); $('video').hidden = true; $('empty').hidden = true;
   showPlayer();
-  st.source = { type: 'yt', id };
+  st.source = { type: 'yt', id }; nowTitle = `YouTube · ${id}`;
   const ready = new Promise(res => {
     if (yt) { yt.loadVideoById({ videoId: id, startSeconds: startAt }); res(); return; }
     yt = new YT.Player('yt', {
       videoId: id, playerVars: { playsinline: 1, rel: 0, start: Math.floor(startAt) },
-      events: { onReady: res, onError: () => toast(t('ytFail')), onStateChange: syncPlayIcon },
+      events: { onReady: res, onError: () => toast(t('ytFail')), onStateChange: () => { syncPlayIcon(); const v = yt.getVideoData?.(); if (v?.title && st.source?.type === 'yt') nowTitle = v.title; } },
     });
   });
   await ready;
@@ -124,7 +125,7 @@ function openFile(blob, name, startAt = 0) {
   v.src = URL.createObjectURL(blob); v.hidden = false; $('empty').hidden = true;
   showPlayer();
   if (!mediaNode) { mediaNode = ac.createMediaElementSource(v); mediaNode.connect(ac.destination); mediaNode.connect(an); }
-  st.source = { type: 'file', name };
+  st.source = { type: 'file', name }; nowTitle = name;
   player = {
     play: () => { ac.resume(); return v.play(); }, pause: () => v.pause(), seek: s => { v.currentTime = Math.max(0, s); },
     time: () => v.currentTime, duration: () => v.duration || 0, playing: () => !v.paused,
@@ -141,7 +142,8 @@ const small = () => matchMedia('(max-width: 767px)').matches;
 function placeWin(x, y) { // keep at least 80px of the window on screen
   const w = win.offsetWidth;
   win.style.setProperty('--wx', `${Math.min(Math.max(80 - w, x), innerWidth - 80)}px`);
-  win.style.setProperty('--wy', `${Math.min(Math.max(8, y), innerHeight - 48)}px`);
+  const top = document.querySelector('.menubar').offsetHeight + 8; // stay below the menu bar
+  win.style.setProperty('--wy', `${Math.min(Math.max(top, y), innerHeight - 48)}px`);
 }
 function saveWin() {
   const r = win.getBoundingClientRect();
@@ -311,7 +313,7 @@ function buildScore() {
   let prev = null;
   for (let w = 0; w < systems * 4; w++) {
     const a = w * SYS_SEC / 4, b = a + SYS_SEC / 4;
-    const name = nameChord(notes.filter(n => n.time < b && n.end > a).map(n => n.midi));
+    const name = windowChord(notes, a, b);
     if (!name || name === prev) continue;
     prev = name;
     const chip = el('g', { class: 'chord-chip', role: 'button', tabindex: 0, 'aria-label': t('chordOpen', { c: name }) });
@@ -358,6 +360,8 @@ function noteClick(n, off) {
 // ---------- main loop: analyse, light keys, staff, loop, autosave ----------
 let lastSave = 0;
 setInterval(() => {
+  player?.tick?.();
+  if (player?.playing()) logPractice(TICK / 1000);
   const now = player ? player.time() : 0;
   if (player && st.loopOn && st.loopB != null && now >= st.loopB) player.seek(st.loopA);
   $('clock').textContent = `${fmtTime(now)} / ${fmtTime(player?.duration())}`;
@@ -543,6 +547,7 @@ function runCompare(fr) {
   if (!fr.length) return;
   const from = Math.min(...fr.map(f => f.t)), to = Math.max(...fr.map(f => f.t));
   lastResult = compare(ref, fr, from, to);
+  logScore(lastResult.score);
   $('score').textContent = lastResult.score + '%';
   const list = $('issues'); list.replaceChildren();
   for (const is of lastResult.issues.slice(0, 8)) {
@@ -721,10 +726,125 @@ document.querySelectorAll('.tile[data-fig]').forEach(tile => {
   tile.append(h);
 });
 
+// ---------- built-in songs: a small synth player drives the clock (no audio file) ----------
+let nowTitle = '';
+function openSong(id, startAt = 0) {
+  const song = SONGS.find(x => x.id === id);
+  if (!song) return;
+  const notes = song.notes(), end = notes.reduce((m, n) => Math.max(m, n.end), 0);
+  yt?.pauseVideo?.(); $('video').pause();
+  ref = notes; detected = []; dirtyScore();
+  st.source = { type: 'song', id }; nowTitle = song.title[lang()] || song.title.en;
+  let t0 = startAt, at = 0, on = false, rate = st.speed, queued = t0;
+  const clock = () => (on ? t0 + (ac.currentTime - at) * rate : t0);
+  const restart = s => { t0 = Math.min(Math.max(0, s), end); at = ac.currentTime; queued = t0; };
+  player = {
+    play: () => { ac.resume(); if (clock() >= end) restart(0); restart(clock()); on = true; syncPlayIcon(); },
+    pause: () => { t0 = clock(); on = false; syncPlayIcon(); },
+    seek: s => restart(s), time: () => Math.min(clock(), end), duration: () => end,
+    playing: () => on && clock() < end,
+    setRate: r => { restart(clock()); rate = r; },
+    tick: () => { // schedule ~0.3 s ahead on the audio clock so timing does not depend on the 140 ms loop
+      if (!on) return;
+      const now = clock(), until = now + 0.3 * rate;
+      for (const n of notes) if (n.time >= queued && n.time < until) tone(n.midi, at + (n.time - t0) / rate);
+      queued = until;
+      if (now >= end) { on = false; t0 = end; syncPlayIcon(); }
+    },
+  };
+  $('yt').hidden = true; $('video').hidden = true; $('empty').hidden = false; $('empty').textContent = nowTitle;
+  showPlayer(); syncPlayIcon();
+  location.hash = '#practice';
+  toast(t('songLoaded', { song: nowTitle }));
+}
+
+// ---------- pages: practice / songs / records / alerts (hash routes) ----------
+const VIEWS = ['practice', 'songs', 'records', 'alerts'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'practice';
+  for (const x of VIEWS) $('view-' + x).hidden = x !== v;
+  document.querySelectorAll('[data-view]').forEach(a => a.toggleAttribute('aria-current', a.dataset.view === v));
+  if (v === 'songs') renderSongs();
+  if (v === 'records') renderRecords();
+  if (v === 'alerts') renderAlerts();
+}
+addEventListener('hashchange', route);
+for (const [tab, panel] of [['tab-yt', 'songs-yt'], ['tab-pd', 'songs-pd']]) $(tab).onclick = () => {
+  for (const [tb, pn] of [['tab-yt', 'songs-yt'], ['tab-pd', 'songs-pd']]) { $(tb).setAttribute('aria-selected', tb === tab); $(pn).hidden = pn !== panel; }
+};
+$('ytSearch').onsubmit = e => {
+  e.preventDefault();
+  const q = $('ytQuery').value.trim();
+  if (q) window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank', 'noopener');
+};
+const li = (title, sub, label, onClick) => {
+  const el = document.createElement('li'), info = document.createElement('div'), b = document.createElement('button');
+  info.innerHTML = '<b></b><span class="hint"></span>'; info.firstChild.textContent = title; info.lastChild.textContent = sub;
+  b.className = 'btn sm'; b.textContent = label; b.onclick = onClick;
+  el.append(info, b); return el;
+};
+function renderSongs() {
+  $('pdList').replaceChildren(...SONGS.map(x => li(x.title[lang()], `${x.by[lang()]} · ${fmtTime(x.notes().at(-1).end)}`, t('practiceThis'), () => openSong(x.id))));
+  const vids = Object.entries(records).filter(([k]) => k.startsWith('yt:')).sort((a, b) => b[1].last - a[1].last).slice(0, 10);
+  $('recentYT').replaceChildren(...(vids.length ? vids.map(([k, r]) => li(r.title, `${fmtTime(r.seconds)} · ${new Date(r.last).toLocaleDateString(LANGS[lang()])}`, t('practiceThis'),
+    () => { location.hash = '#practice'; openYouTube(k.slice(3)); })) : [Object.assign(document.createElement('li'), { className: 'hint', textContent: t('noRecent') })]));
+}
+
+// ---------- my records (this browser) ----------
+const REC_KEY = 'musicTeacher.records';
+let records = {};
+try { records = JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch {}
+const recKey = () => (st.source ? `${st.source.type}:${st.source.id || st.source.name}` : null);
+function logPractice(sec) {
+  const k = recKey(); if (!k) return;
+  const r = records[k] ||= { title: nowTitle, seconds: 0, best: null, last: 0 };
+  r.seconds += sec; r.last = Date.now(); r.title = nowTitle || r.title;
+}
+function logScore(score) {
+  const k = recKey(); if (!k) return;
+  const r = records[k] ||= { title: nowTitle, seconds: 0, best: null, last: Date.now() };
+  const isBest = r.best == null || score > r.best;
+  if (isBest) r.best = score;
+  addAlert(t(isBest ? 'alertBest' : 'alertScore', { song: r.title, score }));
+}
+function saveRecords() { try { localStorage.setItem(REC_KEY, JSON.stringify(records)); } catch {} }
+function renderRecords() {
+  const rows = Object.entries(records).sort((a, b) => b[1].last - a[1].last);
+  if (!rows.length) { $('recordRows').innerHTML = '<tr><td colspan="5" class="hint"></td></tr>'; $('recordRows').querySelector('td').textContent = t('noRecords'); return; }
+  $('recordRows').replaceChildren(...rows.map(([k, r]) => {
+    const tr = document.createElement('tr'), b = document.createElement('button');
+    for (const v of [r.title, fmtTime(r.seconds), new Date(r.last).toLocaleString(LANGS[lang()]), r.best == null ? '—' : r.best + '%']) tr.insertCell().textContent = v;
+    b.className = 'btn sm'; b.textContent = t('practiceAgain');
+    const [type, id] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
+    b.onclick = () => { if (type === 'song') openSong(id); else if (type === 'yt') { location.hash = '#practice'; openYouTube(id); } else toast(t('reselectFile')); };
+    tr.insertCell().append(b); return tr;
+  }));
+}
+
+// ---------- in-app alerts ----------
+const ALERT_KEY = 'musicTeacher.alerts';
+let alerts = [];
+try { alerts = JSON.parse(localStorage.getItem(ALERT_KEY) || '[]'); } catch {}
+function saveAlerts() { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alerts.slice(0, 30))); } catch {} $('alertDot').hidden = !alerts.some(a => !a.read); }
+function addAlert(text) { alerts.unshift({ text, at: Date.now(), read: false }); saveAlerts(); }
+function renderAlerts() {
+  $('alertList').replaceChildren(...(alerts.length ? alerts.map(a => {
+    const el = document.createElement('li'); el.className = a.read ? '' : 'unread';
+    el.innerHTML = '<span></span><time class="hint"></time>'; el.firstChild.textContent = a.text; el.lastChild.textContent = new Date(a.at).toLocaleString(LANGS[lang()]);
+    return el;
+  }) : [Object.assign(document.createElement('li'), { className: 'hint', textContent: t('noAlerts') })]));
+  alerts.forEach(a => { a.read = true; }); saveAlerts();
+}
+saveAlerts();
+
+// shortcut: Naver login needs a registered Naver app (client id) and a server for the token exchange; until then the button explains that
+$('naverLogin').onclick = () => toast(t('loginSoon'));
+
 // ---------- autosave + resume (localStorage + IndexedDB for files) ----------
 const KEY = 'musicTeacher.session';
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ ...st, time: player?.time() || 0, lang: lang() })); } catch {}
+  saveRecords();
 }
 addEventListener('pagehide', save);
 const idb = new Promise(res => {
@@ -752,7 +872,8 @@ $('resume').onclick = async () => {
   st.loopOn = !!saved.loopOn && st.loopA != null && st.loopB != null; refreshLabels();
   const midi = await idbGet('midi');
   if (midi) try { loadMidi(await midi.arrayBuffer()); } catch {}
-  if (saved.source.type === 'yt') { $('url').value = `https://youtu.be/${saved.source.id}`; await openYouTube(saved.source.id, saved.time || 0); }
+  if (saved.source.type === 'song') openSong(saved.source.id, saved.time || 0);
+  else if (saved.source.type === 'yt') { $('url').value = `https://youtu.be/${saved.source.id}`; await openYouTube(saved.source.id, saved.time || 0); }
   else { const f = await idbGet('media'); if (f) openFile(f, saved.source.name, saved.time || 0); else { toast(t('fileLost')); return; } }
   toast(t('resumed'));
 };

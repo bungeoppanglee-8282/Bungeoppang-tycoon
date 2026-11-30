@@ -96,6 +96,14 @@ export function nameChord(notes) {
   return best;
 }
 
+// Chord of a time window: name it from notes held through most of the window so passing melody
+// notes do not turn C into Cadd9; broken-chord accompaniment (nothing held) falls back to every note.
+export function windowChord(notes, a, b) {
+  const inWin = notes.filter(n => n.time < b && n.end > a);
+  const held = inWin.filter(n => Math.min(n.end, b) - Math.max(n.time, a) >= 0.75 * (b - a));
+  return nameChord((pitchClasses(held.map(n => n.midi)).length >= 3 ? held : inWin).map(n => n.midi));
+}
+
 // Boehm flute basic fingerings C4..C6. Keys: T thumb B, Tb thumb Bb, L1 L2 L3, Gs (L pinky G#),
 // R1 R2 R3, Eb (R pinky), foot: 'C' | 'C#' roller keys.
 const F = (keys, foot) => ({ keys: keys.split(' ').filter(Boolean), foot });

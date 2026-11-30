@@ -6,8 +6,9 @@ import { compare } from '../js/compare.js';
 import { parseCommand } from '../js/commands.js';
 import { encodeWav } from '../js/wav.js';
 import { STRINGS } from '../js/i18n.js';
-import { FLUTE, FLUTE_RANGE, nameChord, chordNotes, chordShape, chordTones, ROOTS, TYPES, pitchClasses } from '../js/instruments.js';
+import { FLUTE, FLUTE_RANGE, windowChord, nameChord, chordNotes, chordShape, chordTones, ROOTS, TYPES, pitchClasses } from '../js/instruments.js';
 import { parseYouTubeId, staffPos, scoreLayout } from '../js/util.js';
+import { SONGS } from '../js/songs.js';
 
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok -', name); };
 
@@ -136,6 +137,26 @@ ok('naming: tensions, inversions and slash basses', () => {
   assert.equal(nameChord([43, 60, 62, 65]), 'G7sus4');
   assert.equal(nameChord([43, 60, 62, 65, 69]), 'G11');
   assert.equal(nameChord([47, 60, 64, 67]), 'Cmaj7/B');
+});
+
+ok('built-in songs: sorted notes, melody and left hand line up, chords read back', () => {
+  for (const s of SONGS) {
+    const notes = s.notes(), beat = 60 / s.bpm;
+    assert.ok(notes.length > 20, s.id);
+    assert.ok(notes.every((n, i) => n.end > n.time && (i === 0 || notes[i - 1].time <= n.time)), s.id + ' order');
+    const melodyEnd = Math.max(...notes.filter(n => n.midi >= 60).map(n => n.end)), lhEnd = Math.max(...notes.filter(n => n.midi < 60).map(n => n.end));
+    assert.ok(Math.abs(melodyEnd - lhEnd) < beat, s.id + ' melody and chords end together');
+    for (const k of ['ko', 'en', 'zh', 'ja']) assert.ok(s.title[k] && s.by[k], s.id + ' ' + k);
+  }
+  // every 2-beat window reads back the written left-hand chord, not melody-coloured tensions
+  for (const s of SONGS) {
+    const notes = s.notes(), w = 2 * 60 / s.bpm, names = [];
+    for (let a = 0; a < notes.at(-1).end - 0.1; a += w) names.push(windowChord(notes, a, a + w));
+    assert.ok(names.every(n => ['C', 'F', 'G'].includes(n)), s.id + ': ' + names.join(' '));
+  }
+  // broken-chord (arpeggio) accompaniment: nothing is held, so every note counts
+  const arp = [48, 55, 52, 55].map((m, k) => ({ midi: m, time: k * 0.25, end: k * 0.25 + 0.24 }));
+  assert.equal(windowChord(arp, 0, 1), 'C');
 });
 
 ok('score layout: systems of 6 s', () => {
