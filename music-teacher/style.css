@@ -1,10 +1,14 @@
 /* Dark minimal + blueprint grid (after the Raycast feature-grid study). Original tokens, no copied assets. */
+/* Heejoy (Project Noonnu): only the weights this page uses (400 body, 500 buttons, 600 brand) */
+@font-face { font-family: 'Heejoy'; src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611080015@heejoy-thin/heejoy-thin/HEEJOY-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Heejoy'; src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611080015@heejoy-thin/heejoy-thin/HEEJOY-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Heejoy'; src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611080015@heejoy-thin/heejoy-thin/HEEJOY-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 :root {
   color-scheme: dark;
   --bg: #07080A; --surface: #101113; --navy: #02193B; --line: #1C1D20; --line-hi: #2E3036;
   --fg: #F5F5F5; --muted-fg: #9A9A9A; --label: #8A8F98;   /* >= 4.5:1 on --bg */
   --accent: #609CFF; --brand: #FF6363; --green: #34D27B; --card: #0B0C0E; --muted: #15171A;
-  --sans: Inter, 'Noto Sans KR', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --sans: 'Heejoy', Inter, 'Noto Sans KR', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
   font-family: var(--sans); color: var(--fg); background: var(--bg);
 }
 * { box-sizing: border-box; }
