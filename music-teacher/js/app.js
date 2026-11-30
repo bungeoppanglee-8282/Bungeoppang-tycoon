@@ -191,16 +191,18 @@ $('back').onclick = () => player?.seek(player.time() - 5);
 $('fwd').onclick = () => player?.seek(player.time() + 5);
 
 // Tab audio: lets the analyser hear a YouTube tab (shared via the browser picker).
-let tabNode = null;
+let tabNode = null, tabStream = null, tabSilentTicks = 0;
 $('scoreTab').onclick = () => $('tabAudio').click();
 $('tabAudio').onclick = async () => {
   try {
     // preferCurrentTab: Chrome offers this tab first, so sharing the YouTube audio is one click
     const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true, preferCurrentTab: true, selfBrowserSurface: 'include' });
     if (!s.getAudioTracks().length) { s.getTracks().forEach(x => x.stop()); throw new Error('no audio'); }
-    s.getVideoTracks().forEach(x => x.stop());
-    tabNode?.disconnect();
-    tabNode = ac.createMediaStreamSource(s); tabNode.connect(an); ac.resume();
+    // keep the video track running: in Chrome, stopping it can end the whole tab capture, audio included
+    tabStream?.getTracks().forEach(x => x.stop()); tabNode?.disconnect();
+    tabStream = s; tabNode = ac.createMediaStreamSource(s); tabNode.connect(an); tabSilentTicks = 0;
+    s.getAudioTracks()[0].onended = () => { if (tabStream === s) { tabNode.disconnect(); tabNode = tabStream = null; toast(t('tabEnded')); } };
+    await ac.resume();
     toast(t('tabAudioOn'));
   } catch { toast(t('tabAudioFail')); sfx('error'); }
 };
@@ -360,6 +362,10 @@ setInterval(() => {
   $('clock').textContent = `${fmtTime(now)} / ${fmtTime(player?.duration())}`;
 
   an.getFloatFrequencyData(fbuf);
+  if (tabNode && player?.playing()) { // shared, playing, yet silent for ~4 s: say so instead of an empty score
+    tabSilentTicks = Math.max(...fbuf) < -95 ? tabSilentTicks + 1 : 0;
+    if (tabSilentTicks === 30) toast(t('tabSilent'));
+  }
   const heard = (player?.playing() || tabNode) ? notesFromMags(dbToMags(fbuf), ac.sampleRate, an.fftSize) : [];
   if (player?.playing()) { // note onsets for the staff when no MIDI is linked
     for (const m of heard) if (!lastHeard.includes(m)) detected.push({ midi: m, time: now, end: now + 0.3 });
