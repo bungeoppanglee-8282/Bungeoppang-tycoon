@@ -6,7 +6,8 @@
 :root {
   color-scheme: dark;
   --bg: #07080A; --surface: #101113; --navy: #02193B; --line: #1C1D20; --line-hi: #2E3036;
-  --fg: #F5F5F5; --muted-fg: #9A9A9A; --label: #8A8F98;   /* >= 4.5:1 on --bg */
+  --fg: #F5F5F5; --muted-fg: #BDBDBD; --label: #AEB3BB;   /* light text only: the page is black */
+  --accent-strong: #2F6FEB; /* filled backgrounds that carry white text (>= 4.5:1) */
   --accent: #609CFF; --brand: #FF6363; --green: #34D27B; --card: #0B0C0E; --muted: #15171A;
   --sans: 'Heejoy', Inter, 'Noto Sans KR', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
   font-family: var(--sans); color: var(--fg); background: var(--bg);
@@ -34,11 +35,11 @@ svg { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; 
 .btn:hover, .icon:hover, .tab:hover { border-color: var(--label); background: var(--muted); }
 .btn:disabled { opacity: .4; cursor: not-allowed; background: transparent; border-color: var(--line-hi); }
 .btn.sm, .icon.sm { font-size: 13px; padding: 0 12px; }
-.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.primary:hover { background: #fff; border-color: #fff; }
+.primary { background: var(--accent-strong); color: #fff; border-color: var(--accent-strong); }
+.primary:hover { background: #2560D8; border-color: #2560D8; }
 .accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .ghost { color: var(--muted-fg); }
-[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+[aria-pressed="true"] { background: var(--accent-strong); color: #fff; border-color: var(--accent-strong); }
 .icon { width: 44px; padding: 0; }
 .icon svg { width: 20px; height: 20px; }
 .icon.big { width: 56px; height: 56px; border-radius: 50%; }
@@ -114,7 +115,7 @@ select.btn { padding-right: 8px; background: var(--bg); }
 .key.b { position: absolute; width: 1.2%; height: 62%; background: #16171A; border-color: #000; z-index: 2; flex: none; }
 .key.hit { background: var(--accent); }
 .key.ref { background: var(--green); }
-.key span { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font: 9px var(--mono); color: #55585F; pointer-events: none; }
+.key span { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; width: max-content; margin: 0 auto; padding: 0 3px; border-radius: 3px; background: #2A2C31; font: 9px var(--mono); color: #fff; pointer-events: none; } /* white label on a dark pill: the key itself is white */
 .mono { font-family: var(--mono); font-weight: 600; font-size: 13px; }
 
 /* Teacher / fields */
@@ -134,7 +135,7 @@ audio { width: 100%; }
 /* Instruments */
 .tabs { display: flex; gap: 6px; }
 .tab { flex: 1; padding: 0 6px; }
-.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tab[aria-selected="true"] { background: var(--accent-strong); color: #fff; border-color: var(--accent-strong); }
 .diagram { width: 100%; max-width: 200px; margin: 0 auto; color: var(--fg); }
 .diagram.wide { max-width: 100%; }
 .diagram .dot { fill: var(--accent); stroke: none; }
@@ -142,7 +143,7 @@ audio { width: 100%; }
 .diagram text { fill: var(--muted-fg); stroke: none; font: 10px var(--mono); }
 .strum { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .strum button { font-size: 1.05rem; padding: 0; }
-.strum button.now { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.strum button.now { background: var(--accent-strong); color: #fff; border-color: var(--accent-strong); }
 
 /* Metronome */
 .big-num { font: 400 2.4rem var(--sans); letter-spacing: -0.03em; }
@@ -180,8 +181,8 @@ audio { width: 100%; }
 .staff .chord-chip { cursor: pointer; outline: none; }
 .staff .chord-chip rect { fill: var(--card); stroke: var(--accent); stroke-width: 1; }
 .staff .chord-chip text { fill: var(--accent); stroke: none; font: 600 17px var(--mono); }
-.staff .chord-chip:hover rect, .staff .chord-chip:focus-visible rect { fill: var(--accent); }
-.staff .chord-chip:hover text, .staff .chord-chip:focus-visible text { fill: var(--bg); }
+.staff .chord-chip:hover rect, .staff .chord-chip:focus-visible rect { fill: var(--accent-strong); }
+.staff .chord-chip:hover text, .staff .chord-chip:focus-visible text { fill: #fff; }
 
 /* Chord bottom sheet (native <dialog>: focus trap, Esc closes) */
 dialog.sheet { margin: auto auto 0; width: min(560px, 100%); max-width: 100%; max-height: 88vh; overflow: auto; padding: 10px max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); border: 1px solid var(--line-hi); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface); color: var(--fg); }
@@ -196,8 +197,8 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
 .sheet-fig { margin: 0; display: grid; gap: 6px; justify-items: center; min-width: 0; }
 .sheet .pk-w { fill: #E9E9EB; stroke: #1A1B1E; }
 .sheet .pk-b { fill: #16171A; stroke: #000; }
-.sheet .pk-on { fill: var(--accent); }
-.sheet .pk-label { fill: var(--bg); stroke: none; font: 600 10px var(--mono); }
+.sheet .pk-on { fill: var(--accent-strong); }
+.sheet .pk-label { fill: #fff; stroke: none; font: 600 10px var(--mono); }
 @media (max-width: 480px) { .sheet-body { grid-template-columns: 1fr; } }
 
 /* Menu bar above the address bar */
@@ -266,5 +267,5 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
 .nc-text { display: grid; gap: 2px; min-width: 120px; }
 .nc-name { font: 400 2.2rem var(--sans); letter-spacing: -0.03em; color: var(--accent); }
 .nc-fig { height: 110px; width: auto; max-width: min(100%, 420px); margin: 0; }
-.nc-fig .pk-w { fill: #E9E9EB; stroke: #1A1B1E; } .nc-fig .pk-b { fill: #16171A; stroke: #000; } .nc-fig .pk-on { fill: var(--accent); }
-.nc-fig .pk-label { fill: var(--bg); stroke: none; font: 600 10px var(--mono); }
+.nc-fig .pk-w { fill: #E9E9EB; stroke: #1A1B1E; } .nc-fig .pk-b { fill: #16171A; stroke: #000; } .nc-fig .pk-on { fill: var(--accent-strong); }
+.nc-fig .pk-label { fill: #fff; stroke: none; font: 600 10px var(--mono); }
