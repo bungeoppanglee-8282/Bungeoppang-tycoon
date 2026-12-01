@@ -36,7 +36,8 @@ function speak(lines) {
 const ac = new (window.AudioContext || window.webkitAudioContext)();
 const an = ac.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.3;
 const fbuf = new Float32Array(an.frequencyBinCount);
-const sfxGain = ac.createGain(); sfxGain.connect(ac.destination);
+const master = ac.createGain(); master.connect(ac.destination); // menu-bar volume: everything the app plays goes through here
+const sfxGain = ac.createGain(); sfxGain.connect(master);
 const SFX = {};
 for (const n of ['tick', 'accent', 'success', 'error', 'wake', 'rec', 'click'])
   fetch(`sounds/${n}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { SFX[n] = b; }).catch(() => {});
@@ -54,13 +55,13 @@ function pluck(midi, when = ac.currentTime, dur = 1.6, gain = 0.25) { // Karplus
   for (let i = 0; i < p; i++) d[i] = Math.random() * 2 - 1;
   for (let i = p; i < len; i++) d[i] = 0.498 * (d[i - p] + d[i - p + 1]);
   const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = gain;
-  s.buffer = b; s.connect(g).connect(ac.destination); s.start(when);
+  s.buffer = b; s.connect(g).connect(master); s.start(when);
 }
 function tone(midi, now = ac.currentTime) {
   const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
   o.frequency.value = midiToFreq(midi); o2.frequency.value = midiToFreq(midi) * 2; o2.type = 'triangle';
   g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.3, now + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
-  o.connect(g); o2.connect(g); g.connect(ac.destination); o.start(now); o2.start(now); o.stop(now + 1.3); o2.stop(now + 1.3);
+  o.connect(g); o2.connect(g); g.connect(master); o.start(now); o2.start(now); o.stop(now + 1.3); o2.stop(now + 1.3);
 }
 
 // ---------- i18n ----------
@@ -102,7 +103,7 @@ async function openYouTube(id, startAt = 0) {
     if (yt) { yt.loadVideoById({ videoId: id, startSeconds: startAt }); res(); return; }
     yt = new YT.Player('yt', {
       videoId: id, playerVars: { playsinline: 1, rel: 0, start: Math.floor(startAt) },
-      events: { onReady: res, onError: () => toast(t('ytFail')), onStateChange: () => { syncPlayIcon(); const v = yt.getVideoData?.(); if (v?.title && st.source?.type === 'yt') nowTitle = v.title; } },
+      events: { onReady: () => { applyVolume(); res(); }, onError: () => toast(t('ytFail')), onStateChange: () => { syncPlayIcon(); const v = yt.getVideoData?.(); if (v?.title && st.source?.type === 'yt') nowTitle = v.title; } },
     });
   });
   await ready;
@@ -126,7 +127,7 @@ function openFile(blob, name, startAt = 0) {
   if (yt) { yt.pauseVideo(); $('yt').hidden = true; }
   v.src = URL.createObjectURL(blob); v.hidden = false; $('empty').hidden = true;
   showPlayer();
-  if (!mediaNode) { mediaNode = ac.createMediaElementSource(v); mediaNode.connect(ac.destination); mediaNode.connect(an); }
+  if (!mediaNode) { mediaNode = ac.createMediaElementSource(v); mediaNode.connect(master); mediaNode.connect(an); }
   st.source = { type: 'file', name }; nowTitle = name;
   player = {
     play: () => { ac.resume(); return v.play(); }, pause: () => v.pause(), seek: s => { v.currentTime = Math.max(0, s); },
@@ -646,7 +647,7 @@ $('mixAddRec').onclick = async () => recBlob && addTrack(await recBlob.arrayBuff
 function mixStop() { mixSrc.forEach(s => { try { s.stop(); } catch {} }); mixSrc = []; }
 function schedule(ctx, seq) {
   let at = ctx.currentTime + 0.05;
-  const g = ctx.createGain(); g.gain.value = seq ? 1 : 1 / Math.max(1, tracks.length); g.connect(ctx.destination);
+  const g = ctx.createGain(); g.gain.value = seq ? 1 : 1 / Math.max(1, tracks.length); g.connect(ctx === ac ? master : ctx.destination); // an exported mix keeps full level
   return tracks.map(tr => {
     const s = ctx.createBufferSource(); s.buffer = tr.buf; s.connect(g); s.start(at);
     if (seq) at += tr.buf.duration;
@@ -937,6 +938,23 @@ saveAlerts();
 
 // shortcut: Naver login needs a registered Naver app (client id) and a server for the token exchange; until then the button explains that
 $('naverLogin').onclick = () => toast(t('loginSoon'));
+
+// ---------- master volume (menu bar) ----------
+const VOL_KEY = 'musicTeacher.volume';
+let vol = { level: 80, muted: false };
+try { vol = { ...vol, ...JSON.parse(localStorage.getItem(VOL_KEY) || '{}') }; } catch {}
+function applyVolume() {
+  const v = vol.muted ? 0 : vol.level / 100;
+  master.gain.setTargetAtTime(v, ac.currentTime, 0.02); // short ramp: no click when dragging
+  yt?.setVolume?.(Math.round(v * 100)); // YouTube plays in its own iframe, outside the Web Audio graph
+  $('volume').value = vol.level; $('volOut').textContent = vol.muted ? 0 : vol.level;
+  $('muteBtn').setAttribute('aria-pressed', vol.muted);
+  $('volWaves').toggleAttribute('hidden', vol.muted || vol.level === 0); $('volX').toggleAttribute('hidden', !(vol.muted || vol.level === 0));
+  try { localStorage.setItem(VOL_KEY, JSON.stringify(vol)); } catch {}
+}
+$('volume').oninput = e => { vol.level = Number(e.target.value); vol.muted = false; applyVolume(); };
+$('muteBtn').onclick = () => { vol.muted = !vol.muted; applyVolume(); };
+applyVolume();
 
 // ---------- email sign-up / log-in (server: server/server.js, same origin /api) ----------
 let account = null;
