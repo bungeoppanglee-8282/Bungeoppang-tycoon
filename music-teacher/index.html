@@ -19,6 +19,7 @@
   </div>
   <div class="menu-right">
     <a href="#alerts" data-view="alerts" class="icon bell" data-i18n-aria="navAlerts" aria-label="알림"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span id="alertDot" class="alert-dot" hidden></span></a>
+    <button id="authBtn" class="btn" data-i18n="authBtn">회원가입·로그인</button>
     <button id="naverLogin" class="btn naver"><b aria-hidden="true">N</b><span data-i18n="login">네이버 로그인</span></button>
   <label for="lang" class="sr">Language</label>
     <select id="lang" class="btn">
@@ -237,9 +238,7 @@
     <ul id="pdList" class="song-list"></ul>
   </div>
   <div id="songs-pack" role="tabpanel" aria-labelledby="tab-pack" class="panel" hidden>
-    <h3 data-i18n="hanonPack">하농 60 연습곡</h3>
-    <p class="hint" data-i18n="packHint">1–3번은 무료 미리보기입니다. 나머지는 구매 후 열립니다.</p>
-    <ul id="packList" class="song-list"></ul>
+    <div id="packs"></div>
   </div>
 </section>
 
@@ -269,6 +268,34 @@
     <figure class="sheet-fig"><svg id="sheetKeys" class="diagram wide" viewBox="0 0 420 88" role="img"></svg><figcaption class="hint" data-i18n="pianoVoicing">피아노 구성음</figcaption></figure>
   </div>
   <button id="sheetPlay" class="btn primary" data-i18n="playChord">소리 듣기</button>
+</dialog>
+
+<dialog id="authSheet" class="sheet" aria-labelledby="authTitle">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="authTitle" class="sheet-title auth-title" data-i18n="authTitle">이메일 회원가입</h2>
+    <button id="authClose" class="icon sm" data-i18n-aria="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" class="tab" id="authTabSignup" aria-selected="true" data-i18n="tabSignup">회원가입</button>
+    <button role="tab" class="tab" id="authTabLogin" aria-selected="false" data-i18n="tabLogin">로그인</button>
+  </div>
+  <form id="signupForm" class="auth-form" novalidate>
+    <label><span data-i18n="email">이메일</span><input id="suEmail" type="email" autocomplete="email" required></label>
+    <label class="check"><input id="suAgree" type="checkbox" required> <span><span data-i18n="agreeTerms">이용약관과 개인정보(이메일) 수집에 동의합니다</span> (<a href="terms.html" target="_blank" data-i18n="terms">이용약관</a>)</span></label>
+    <button id="suSend" type="button" class="btn" data-i18n="sendCode">인증번호 받기</button>
+    <div id="suStep2" class="auth-form" hidden>
+      <label><span data-i18n="code">인증번호 6자리</span><input id="suCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}"></label>
+      <label><span data-i18n="password">비밀번호 (8자 이상)</span><input id="suPw" type="password" autocomplete="new-password" minlength="8"></label>
+      <button type="submit" class="btn primary" data-i18n="signupBtn">가입하기</button>
+    </div>
+  </form>
+  <form id="loginForm" class="auth-form" hidden>
+    <label><span data-i18n="email">이메일</span><input id="liEmail" type="email" autocomplete="email" required></label>
+    <label><span data-i18n="passwordPlain">비밀번호</span><input id="liPw" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="btn primary" data-i18n="loginBtn">로그인</button>
+  </form>
+  <p id="authMsg" class="hint" role="status" aria-live="polite"></p>
 </dialog>
 
 <footer class="foot"><span data-i18n="termsLine">개인 연습용 서비스입니다. 곡과 영상의 저작권은 원저작자에게 있습니다.</span> · <a href="terms.html" data-i18n="terms">이용약관</a> · <span data-i18n="footer">음 인식은 추정입니다. 정확한 기준은 같은 곡의 MIDI를 연결하세요.</span> · <span data-i18n="sfx">효과음: earshot</span></footer>

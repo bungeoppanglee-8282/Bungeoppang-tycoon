@@ -269,3 +269,13 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
 .nc-fig { height: 110px; width: auto; max-width: min(100%, 420px); margin: 0; }
 .nc-fig .pk-w { fill: #E9E9EB; stroke: #1A1B1E; } .nc-fig .pk-b { fill: #16171A; stroke: #000; } .nc-fig .pk-on { fill: var(--accent-strong); }
 .nc-fig .pk-label { fill: #fff; stroke: none; font: 600 10px var(--mono); }
+
+/* Email sign-up sheet */
+.auth-title { font-size: 1.6rem; }
+.auth-form { display: grid; gap: 12px; }
+.auth-form label { display: grid; gap: 6px; font-size: 14px; color: var(--fg); }
+.auth-form input:not([type="checkbox"]) { min-height: 44px; padding: 0 14px; border: 1px solid var(--line-hi); border-radius: 10px; font: 15px var(--sans); background: var(--bg); color: var(--fg); }
+.auth-form label.check { display: flex; align-items: flex-start; gap: 8px; color: var(--muted-fg); }
+.auth-form label.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent-strong); }
+.auth-form a { color: var(--accent); }
+#authMsg:empty { display: none; }

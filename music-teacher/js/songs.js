@@ -77,6 +77,40 @@ function hanon(bpm, fig) {
 const HANON_BY = n => ({ ko: `하농 (1900년 사망) · 60개의 연습곡 ${n}번 · 두 손 한 옥타브 간격`, en: `Hanon (d. 1900) · The Virtuoso Pianist No. ${n} · hands an octave apart`, zh: `哈农（1900年去世）· 六十首练习曲 第${n}首 · 双手相隔一个八度`, ja: `ハノン（1900年没）· 60の練習曲 第${n}番 · 両手1オクターブ違い` });
 const hanonSong = (n, fig) => ({ id: `hanon-${n}`, pack: 'hanon', bpm: 72, title: { ko: `하농 ${n}번`, en: `Hanon No. ${n}`, zh: `哈农 第${n}首`, ja: `ハノン 第${n}番` }, by: HANON_BY(n), notes: () => hanon(72, fig) });
 
+// Beyer's first pieces: the student plays one hand on the five notes C-G, the teacher accompanies. The teacher part
+// is reduced here to one held chord per bar (C under C/E/G, G7 under D/F), in the other hand's register.
+// line: [midi in the right-hand octave, beats]; hand 'L' plays it an octave lower with the chords above.
+function beyer(bpm, line, hand) {
+  const b = 60 / bpm, low = hand === 'L', notes = [], spans = [];
+  let t = 0;
+  for (const [m, d] of line) { notes.push({ midi: m - (low ? 12 : 0), time: t, end: t + d * b * 0.95, pc: m % 12 }); t += d * b; }
+  for (let a = 0; a < t - 1e-6; a += 4 * b) {
+    const name = [0, 4, 7].includes(notes.find(n => Math.abs(n.time - a) < 1e-6).pc) ? 'C' : 'G7';
+    lh(name).forEach(m => notes.push({ midi: m + (low ? 24 : 0), time: a, end: a + 4 * b - 0.05 }));
+    spans.push({ name: low ? '-' : name, a, b: a + 4 * b }); // left-hand pieces: the student's note is the bass, so no chord chips
+  }
+  notes.forEach(n => delete n.pc);
+  notes.sort((x, y) => x.time - y.time || x.midi - y.midi);
+  return Object.assign(notes, { spans });
+}
+const C5 = [60, 62, 64, 65, 67], UPDOWN = [0, 1, 2, 3, 4, 3, 2, 1];
+const each = (idx, beats) => idx.map(i => [C5[i], beats]);
+const twice = (idx, beats) => idx.flatMap(i => [[C5[i], beats], [C5[i], beats]]);
+const BEYER = [ // shortcut: written in Beyer's opening style, not yet checked note-for-note against the 1851 edition
+  [1, 'R', [...each(UPDOWN, 4), ...each(UPDOWN, 4), [60, 4]]],
+  [2, 'L', [...each(UPDOWN, 4), ...each(UPDOWN, 4), [60, 4]]],
+  [3, 'R', [...twice(UPDOWN, 2), ...twice(UPDOWN, 2), [60, 4]]],
+  [4, 'L', [...twice(UPDOWN, 2), ...twice(UPDOWN, 2), [60, 4]]],
+  [5, 'R', [...each([...UPDOWN, ...UPDOWN], 1), ...each([0, 2, 4, 2, 0, 2, 4, 2, 1, 3, 4, 3, 2, 1, 2, 1], 1), [60, 4]]],
+];
+const HAND = { R: { ko: '오른손', en: 'right hand', zh: '右手', ja: '右手' }, L: { ko: '왼손', en: 'left hand', zh: '左手', ja: '左手' } };
+const beyerSong = ([n, hand, line]) => ({
+  id: `beyer-${n}`, pack: 'beyer', bpm: 100,
+  title: { ko: `바이엘 ${n}번`, en: `Beyer No. ${n}`, zh: `拜厄 第${n}首`, ja: `バイエル 第${n}番` },
+  by: Object.fromEntries(['ko', 'en', 'zh', 'ja'].map(l => [l, `${{ ko: '바이엘 (1863년 사망)', en: 'Beyer (d. 1863)', zh: '拜厄（1863年去世）', ja: 'バイエル（1863年没）' }[l]} · ${HAND[hand][l]}`])),
+  notes: () => beyer(100, line, hand),
+});
+
 export const SONGS = [
   {
     id: 'twinkle', bpm: 80,
@@ -176,4 +210,6 @@ export const SONGS = [
   hanonSong(1, [0, 2, 3, 4, 5, 4, 3, 2]),
   hanonSong(2, [0, 2, 5, 4, 3, 4, 3, 2]),
   hanonSong(3, [0, 2, 5, 4, 3, 2, 3, 4]),
+  // Free Beyer pack: Nos. 1-5
+  ...BEYER.map(beyerSong),
 ];

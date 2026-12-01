@@ -873,9 +873,15 @@ const li = (title, sub, label, onClick) => {
   el.append(info, b); return el;
 };
 function renderSongs() {
-  const lock = li(t('hanonLocked'), t('payComing'), t('buy'), () => {});
-  lock.querySelector('button').disabled = true;
-  $('packList').replaceChildren(...SONGS.filter(x => x.pack === 'hanon').map(x => li(x.title[lang()], `${x.by[lang()]} · ${fmtTime(x.notes().at(-1).end)}`, t('practiceThis'), () => openSong(x.id))), lock);
+  $('packs').replaceChildren(...['beyer', 'hanon'].flatMap(pack => {
+    const h3 = Object.assign(document.createElement('h3'), { textContent: t(pack + 'Pack') });
+    const hint = Object.assign(document.createElement('p'), { className: 'hint', textContent: t(pack + 'Hint') });
+    const ul = Object.assign(document.createElement('ul'), { className: 'song-list' });
+    const lock = li(t(pack + 'Locked'), t('payComing'), t('buy'), () => {});
+    lock.querySelector('button').disabled = true;
+    ul.append(...SONGS.filter(x => x.pack === pack).map(x => li(x.title[lang()], `${x.by[lang()]} · ${fmtTime(x.notes().at(-1).end)}`, t('practiceThis'), () => openSong(x.id))), lock);
+    return [h3, hint, ul];
+  }));
   $('pdList').replaceChildren(...SONGS.filter(x => !x.pack).map(x => li(x.title[lang()], `${x.by[lang()]} · ${fmtTime(x.notes().at(-1).end)}`, t('practiceThis'), () => openSong(x.id))));
   const vids = Object.entries(records).filter(([k]) => k.startsWith('yt:')).sort((a, b) => b[1].last - a[1].last).slice(0, 10);
   $('recentYT').replaceChildren(...(vids.length ? vids.map(([k, r]) => li(r.title, `${fmtTime(r.seconds)} · ${new Date(r.last).toLocaleDateString(LANGS[lang()])}`, t('practiceThis'),
@@ -931,6 +937,57 @@ saveAlerts();
 
 // shortcut: Naver login needs a registered Naver app (client id) and a server for the token exchange; until then the button explains that
 $('naverLogin').onclick = () => toast(t('loginSoon'));
+
+// ---------- email sign-up / log-in (server: server/server.js, same origin /api) ----------
+let account = null;
+const api = async (path, body) => {
+  let res;
+  try { res = await fetch('/api' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) }); }
+  catch { return { error: 'no_server' }; }
+  const data = await res.json().catch(() => ({ error: 'no_server' })); // static hosting answers /api with an HTML 404
+  return res.ok ? data : { error: data.error || 'no_server' };
+};
+const authSay = (key, v) => { $('authMsg').textContent = t(key, v); };
+const authFail = e => authSay('authErr_' + (['bad_email', 'agree', 'exists', 'wait', 'bad_code', 'expired', 'weak_password', 'bad_login', 'mail_fail', 'no_server'].includes(e) ? e : 'server'));
+const showAccount = () => {
+  const b = $('authBtn'); b.textContent = account ? account.email : t('authBtn');
+  account ? b.removeAttribute('data-i18n') : b.setAttribute('data-i18n', 'authBtn'); // keep the email when the language changes
+};
+const authTab = login => {
+  $('authTabSignup').setAttribute('aria-selected', !login); $('authTabLogin').setAttribute('aria-selected', login);
+  $('signupForm').hidden = login; $('loginForm').hidden = !login; $('authMsg').textContent = '';
+};
+$('authTabSignup').onclick = () => authTab(false);
+$('authTabLogin').onclick = () => authTab(true);
+$('authClose').onclick = () => $('authSheet').close();
+$('authBtn').onclick = async () => {
+  if (!account) { authTab(false); $('authSheet').showModal(); return; }
+  if (!confirm(t('logoutAsk'))) return;
+  await api('/logout', {}); account = null; showAccount(); toast(t('loggedOut'));
+};
+$('suSend').onclick = async () => {
+  const email = $('suEmail').value.trim();
+  if (!$('suEmail').checkValidity() || !email) return authFail('bad_email');
+  if (!$('suAgree').checked) return authFail('agree');
+  $('suSend').disabled = true;
+  const r = await api('/signup/code', { email, agree: true });
+  setTimeout(() => { $('suSend').disabled = false; }, r.error ? 0 : 60e3); // the server allows one code a minute
+  if (r.error) return authFail(r.error);
+  $('suStep2').hidden = false; authSay('codeSent', { email }); $('suCode').focus();
+};
+$('signupForm').onsubmit = async e => {
+  e.preventDefault();
+  const r = await api('/signup/verify', { email: $('suEmail').value.trim(), code: $('suCode').value.trim(), password: $('suPw').value });
+  if (r.error) return authFail(r.error);
+  account = r; showAccount(); $('authSheet').close(); toast(t('signedUp'));
+};
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const r = await api('/login', { email: $('liEmail').value.trim(), password: $('liPw').value });
+  if (r.error) return authFail(r.error);
+  account = r; showAccount(); $('authSheet').close(); toast(t('loggedIn', { email: r.email }));
+};
+api('/me').then(r => { if (!r.error) { account = r; showAccount(); } });
 
 // ---------- autosave + resume (localStorage + IndexedDB for files) ----------
 const KEY = 'musicTeacher.session';
