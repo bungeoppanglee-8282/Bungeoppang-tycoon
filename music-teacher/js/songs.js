@@ -62,6 +62,21 @@ const LG1 = line([64, 1.5], [67, .5], [67, 2], [64, 1.5], [62, .5], [60, 2]);
 const HK = line([71, .5], [73, .5], [74, .5], [76, .5], [78, .5], [74, .5], [78, 1], [77, .5], [73, .5], [77, 1], [76, .5], [72, .5], [76, 1],
   [71, .5], [73, .5], [74, .5], [76, .5], [78, .5], [74, .5], [78, .5], [83, .5], [81, .5], [78, .5], [74, .5], [78, .5], [81, 2]);
 
+// Hanon: one 8-note figure per scale step, 14 steps up then mirrored 14 down, then the closing C.
+// Both hands play it an octave apart, in sixteenths. fig = scale-degree offsets of the rising figure.
+const deg = i => 12 * Math.floor(i / 7) + [0, 2, 4, 5, 7, 9, 11][((i % 7) + 7) % 7];
+function hanon(bpm, fig) {
+  const s = 60 / bpm / 4, notes = [];
+  const seq = [...Array.from({ length: 14 }, (_, i) => fig.map(d => i + d)), ...Array.from({ length: 14 }, (_, k) => fig.map(d => 18 - k - d))].flat();
+  seq.forEach((d, k) => [60, 48].forEach(o => notes.push({ midi: o + deg(d), time: k * s, end: (k + 1) * s - 0.02 })));
+  const end = seq.length * s;
+  [60, 48].forEach(o => notes.push({ midi: o, time: end, end: end + 8 * s - 0.02 }));
+  notes.sort((x, y) => x.time - y.time || x.midi - y.midi);
+  return Object.assign(notes, { spans: [{ name: '-', a: 0, b: end + 8 * s }] }); // no harmony to show: keep the score free of chord chips
+}
+const HANON_BY = n => ({ ko: `하농 (1900년 사망) · 60개의 연습곡 ${n}번 · 두 손 한 옥타브 간격`, en: `Hanon (d. 1900) · The Virtuoso Pianist No. ${n} · hands an octave apart`, zh: `哈农（1900年去世）· 六十首练习曲 第${n}首 · 双手相隔一个八度`, ja: `ハノン（1900年没）· 60の練習曲 第${n}番 · 両手1オクターブ違い` });
+const hanonSong = (n, fig) => ({ id: `hanon-${n}`, pack: 'hanon', bpm: 72, title: { ko: `하농 ${n}번`, en: `Hanon No. ${n}`, zh: `哈农 第${n}首`, ja: `ハノン 第${n}番` }, by: HANON_BY(n), notes: () => hanon(72, fig) });
+
 export const SONGS = [
   {
     id: 'twinkle', bpm: 80,
@@ -157,4 +172,8 @@ export const SONGS = [
     notes: () => build(56, [...LG1, [62, 1], [64, 1], [67, 1], [64, 1], [62, 4], ...LG1, [62, 1], [64, 1], [62, 2], [60, 4]],
       [['C', 4], ['C', 4], ['G', 4], ['G', 4], ['C', 4], ['C', 4], ['G', 4], ['C', 4]]),
   },
+  // Paid-pack sample: the first three of Hanon's 60 as a free preview
+  hanonSong(1, [0, 2, 3, 4, 5, 4, 3, 2]),
+  hanonSong(2, [0, 2, 5, 4, 3, 4, 3, 2]),
+  hanonSong(3, [0, 2, 5, 4, 3, 2, 3, 4]),
 ];

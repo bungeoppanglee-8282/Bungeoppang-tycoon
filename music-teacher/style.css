@@ -33,7 +33,7 @@ svg { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; 
 /* Buttons */
 .btn, .icon, .tab { font: 500 14px var(--sans); min-height: 44px; padding: 0 14px; border: 1px solid var(--line-hi); border-radius: 10px; background: transparent; color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: border-color .2s, background-color .2s, color .2s; }
 .btn:hover, .icon:hover, .tab:hover { border-color: var(--label); background: var(--muted); }
-.btn:disabled { opacity: .4; cursor: not-allowed; background: transparent; border-color: var(--line-hi); }
+.btn:disabled { cursor: not-allowed; background: transparent; color: var(--muted-fg); border-color: var(--line-hi); border-style: dashed; } /* light text even when off: the page is black */
 .btn.sm, .icon.sm { font-size: 13px; padding: 0 12px; }
 .primary { background: var(--accent-strong); color: #fff; border-color: var(--accent-strong); }
 .primary:hover { background: #2560D8; border-color: #2560D8; }

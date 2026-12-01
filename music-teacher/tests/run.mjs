@@ -159,6 +159,17 @@ ok('built-in songs: sorted notes, melody and left hand line up, chords read back
   assert.equal(windowChord(arp, 0, 1), 'C');
 });
 
+ok('Hanon pack: rising figure, mirrored fall, hands an octave apart', () => {
+  const rh = id => SONGS.find(s => s.id === id).notes().filter(n => n.midi >= 60 && n.time < 99).map(n => n.midi);
+  const h1 = SONGS.find(s => s.id === 'hanon-1').notes(), r1 = h1.filter((n, i) => i % 2 === 1).map(n => n.midi), l1 = h1.filter((n, i) => i % 2 === 0).map(n => n.midi);
+  assert.deepEqual(r1.slice(0, 8), [60, 64, 65, 67, 69, 67, 65, 64]); // C E F G A G F E
+  assert.deepEqual(r1.slice(112, 120), [91, 88, 86, 84, 83, 84, 86, 88]); // G E D C B C D E, two octaves up
+  assert.equal(r1.at(-1), 60);
+  assert.ok(l1.every((m, i) => r1[i] - m === 12));
+  assert.deepEqual(rh('hanon-2').slice(0, 8), [60, 64, 69, 67, 65, 67, 65, 64]); // C E A G F G F E
+  assert.deepEqual(rh('hanon-3').slice(0, 8), [60, 64, 69, 67, 65, 64, 65, 67]); // C E A G F E F G
+});
+
 ok('score layout: systems of 6 s', () => {
   assert.deepEqual(scoreLayout(0, 6), { sys: 0, frac: 0 });
   assert.deepEqual(scoreLayout(9, 6), { sys: 1, frac: 0.5 });

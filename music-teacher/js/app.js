@@ -827,8 +827,8 @@ function route() {
   if (v === 'alerts') renderAlerts();
 }
 addEventListener('hashchange', route);
-for (const [tab, panel] of [['tab-yt', 'songs-yt'], ['tab-pd', 'songs-pd']]) $(tab).onclick = () => {
-  for (const [tb, pn] of [['tab-yt', 'songs-yt'], ['tab-pd', 'songs-pd']]) { $(tb).setAttribute('aria-selected', tb === tab); $(pn).hidden = pn !== panel; }
+for (const [tab, panel] of [['tab-yt', 'songs-yt'], ['tab-pd', 'songs-pd'], ['tab-pack', 'songs-pack']]) $(tab).onclick = () => {
+  for (const [tb, pn] of [['tab-yt', 'songs-yt'], ['tab-pd', 'songs-pd'], ['tab-pack', 'songs-pack']]) { $(tb).setAttribute('aria-selected', tb === tab); $(pn).hidden = pn !== panel; }
 };
 // YouTube search: with an API key, results list below and play in our player; without one (or when the
 // shared 100-searches-a-day quota is used up) YouTube opens in a small window instead.
@@ -873,7 +873,10 @@ const li = (title, sub, label, onClick) => {
   el.append(info, b); return el;
 };
 function renderSongs() {
-  $('pdList').replaceChildren(...SONGS.map(x => li(x.title[lang()], `${x.by[lang()]} · ${fmtTime(x.notes().at(-1).end)}`, t('practiceThis'), () => openSong(x.id))));
+  const lock = li(t('hanonLocked'), t('payComing'), t('buy'), () => {});
+  lock.querySelector('button').disabled = true;
+  $('packList').replaceChildren(...SONGS.filter(x => x.pack === 'hanon').map(x => li(x.title[lang()], `${x.by[lang()]} · ${fmtTime(x.notes().at(-1).end)}`, t('practiceThis'), () => openSong(x.id))), lock);
+  $('pdList').replaceChildren(...SONGS.filter(x => !x.pack).map(x => li(x.title[lang()], `${x.by[lang()]} · ${fmtTime(x.notes().at(-1).end)}`, t('practiceThis'), () => openSong(x.id))));
   const vids = Object.entries(records).filter(([k]) => k.startsWith('yt:')).sort((a, b) => b[1].last - a[1].last).slice(0, 10);
   $('recentYT').replaceChildren(...(vids.length ? vids.map(([k, r]) => li(r.title, `${fmtTime(r.seconds)} · ${new Date(r.last).toLocaleDateString(LANGS[lang()])}`, t('practiceThis'),
     () => { location.hash = '#practice'; openYouTube(k.slice(3)); })) : [Object.assign(document.createElement('li'), { className: 'hint', textContent: t('noRecent') })]));

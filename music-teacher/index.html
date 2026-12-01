@@ -219,6 +219,7 @@
   <div class="tabs page-tabs" role="tablist">
     <button role="tab" class="tab" id="tab-yt" aria-controls="songs-yt" aria-selected="true" data-i18n="tabYoutube">YouTube</button>
     <button role="tab" class="tab" id="tab-pd" aria-controls="songs-pd" aria-selected="false" data-i18n="tabPublic">저작권 만료 곡</button>
+    <button role="tab" class="tab" id="tab-pack" aria-controls="songs-pack" aria-selected="false" data-i18n="tabPack">악보팩</button>
   </div>
   <div id="songs-yt" role="tabpanel" aria-labelledby="tab-yt" class="panel">
     <form id="ytSearch" class="url">
@@ -234,6 +235,11 @@
   <div id="songs-pd" role="tabpanel" aria-labelledby="tab-pd" class="panel" hidden>
     <p class="hint" data-i18n="pdHint">작곡가 사후 70년이 지나 누구나 자유롭게 쓸 수 있는 곡입니다. 정확한 악보와 코드가 바로 표시됩니다.</p>
     <ul id="pdList" class="song-list"></ul>
+  </div>
+  <div id="songs-pack" role="tabpanel" aria-labelledby="tab-pack" class="panel" hidden>
+    <h3 data-i18n="hanonPack">하농 60 연습곡</h3>
+    <p class="hint" data-i18n="packHint">1–3번은 무료 미리보기입니다. 나머지는 구매 후 열립니다.</p>
+    <ul id="packList" class="song-list"></ul>
   </div>
 </section>
 
